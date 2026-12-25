@@ -1,3 +1,6 @@
+import {sweet} from './sweet.js';
+import {dream} from './dream.js';
+import {furnish} from './home.js';
 import {forest,rimLight} from './forest.js';
 const worlds=[
  ['Fnisskogen','Herr Hicka','Hicka bort tre bubblor','Morgongläntan','Fjärilsdalen','Trädtopparna'],
@@ -97,7 +100,7 @@ export async function start(root, game) {
  try {
   await app.init({canvas, preference:'webgl',antialias:true,autoStart:false,background:0x9bd4ef});
   const tex={};
-  await Promise.all('f-sky f-leaves f-terrain f-props dollhouse kitten cloud grass idle blink stride heart flag mushroom duck water world1 world2 world3 world4 pal0 pal1 pal2 pal3 pal4 pal5 prop1 prop2 prop3 prop4 prop5 prop6 prop7 prop8 hat0 hat1 hat2 hat3 hat4 hat5'.split(' ').map(async name=>{
+  await Promise.all('f-sky f-leaves f-terrain f-props dollhouse kitten cloud idle blink stride heart flag mushroom duck water world1 world2 world3 world4 pal0 pal1 pal2 pal3 pal4 pal5 prop1 prop2 prop3 prop4 prop5 prop6 prop7 prop8 hat0 hat1 hat2 hat3 hat4 hat5'.split(' ').map(async name=>{
    const image=new Image();
    image.src=assets[name]||name+'.webp';
    await image.decode();
@@ -109,13 +112,9 @@ export async function start(root, game) {
    return s;
   }
   const sky=sprite('f-sky'), clouds=[sprite('cloud'),sprite('cloud'),sprite('cloud')];
-  const grass=[sprite('grass'),sprite('grass')];
-  const earth=new PIXI.TilingSprite({texture:tex.grass,width:1,height:1});app.stage.addChild(earth);
-  const g=tex.grass;
-  earth.texture=new PIXI.Texture({source:g.source,frame:new PIXI.Rectangle(0,g.height-57,g.width,57)});
   const banks=new PIXI.Graphics();app.stage.addChild(banks);
   const shore=new PIXI.Container();app.stage.addChild(shore);
-  shore.addChild(...grass,earth);shore.mask=banks;
+  shore.mask=banks;
   const rug=new PIXI.Graphics();app.stage.addChild(rug);
   const pool=sprite('water'),rings=new PIXI.Graphics();
   app.stage.addChild(rings);
@@ -389,11 +388,9 @@ export async function start(root, game) {
    sky.texture=tex[plan.bonus?'dollhouse':w?'world'+w:'f-sky'];
    shore.visible=!plan.bonus;rug.visible=!!plan.bonus;
    const inForest=w===0&&!plan.bonus;
-   root.classList.toggle('forest',inForest);
+   root.dataset.world=plan.bonus?'dollhouse':String(w);
    if(light)for(const pose of [runner,resting,bunny,flight])pose.filters=inForest?[light]:null;
-   for(const s of [...grass,earth])s.visible=!inForest;
    clouds.forEach(s=>s.visible=w===3);
-   [...grass,earth].forEach(s=>s.tint=[0xffffff,0xffb5c8,0x7ceeff,0xdac6ff,0xa19bdd][w]);
    cap.texture=tex[w?'prop'+(w+4):'mushroom'];
    logs.forEach((s,i)=>{s.visible=i<plan.obstacles.length;s.texture=tex[plan.bonus?(i<4?'prop3':i<9?'prop5':'prop4'):w?'prop'+w:'feltLog']});
    pal.texture=tex['pal'+w];pal.visible=target.visible=plan.boss;flag.visible=!plan.boss;
@@ -941,6 +938,7 @@ export async function start(root, game) {
    change(dest?.mode||'title',true,dest?.index);
   }
   function change(next,returning=false,index=0){
+   message.querySelector('#room')?.remove();
    if(next!=='play'){passage?.remove();signature?.pause()}
    if(next==='play'||next==='title'||next==='win'||next==='final'||next==='pause')trail.length=0;
    if((next==='pause'||next==='parents')&&mode==='play')index=0;
@@ -1036,16 +1034,7 @@ export async function start(root, game) {
    }else if(next==='home'||next==='final'){
     title.textContent=next==='home'?'Skippys hem':'Alla får en kram!';
     strap.textContent='♥ '+sum(save.hearts)+'   ★ '+sum(save.stars)+'   ·   '+Object.keys(save.done).length+'/20';
-    for(let w=0;w<5;w++){
-     const earned=!!save.done[w*4+3];
-     const b=button('<img alt="'+worlds[w][1]+'" src="'+src('pal'+w)+'">',()=>{
-      save.style=save.style===w+1?0:w+1;persist();change('home')
-     },!earned);
-     b.classList.toggle('picked',save.style===w+1);
-    }
-    const note=document.createElement('p');note.textContent=save.done[3]?'Välj en vän för ett glittrande spår.':'Hjälp vännerna så flyttar de in här.';area.append(note);
-    button('Hattar',()=>change('closet'));
-    if(next==='home')button('← Tillbaka',back);
+    furnish(message,button,save,persist,worlds,back,()=>change('closet'));
     primary.textContent='Till banorna';primary.onclick=map;
    }else if(next==='win'&&plan.bonus){
     title.textContent=count(starMask)===3?'Alla tre är hemma!':'Heja Junie!';
@@ -1269,12 +1258,10 @@ export async function start(root, game) {
    return Number(held.has('right'))-Number(held.has('left'))||padDir;
   }
   function place(s,x,y,w,h){s.position.set(x,y);s.width=w;s.height=h}
-  function tiles(pair,offset,y,width,height){
-   width=Math.max(width,W+1);
-   pair.forEach((s,i)=>place(s,i*width-offset%width,y,width+1,height));
-  }
   const light=flat?null:rimLight();
   const drawForest=forest(app.stage,shore,tex,sky);
+  const drawSweet=sweet(app.stage,shore,tex,sky);
+  const drawDream=dream(app.stage,shore,tex,sky,rug);
   function tick(ms){
    if((hold&&hold.id!=='pad')||portrait.matches){last=0;raf=requestAnimationFrame(tick);return}
    const dt=last?timeScale*Math.min(.066,(ms-last)/1000):0;last=ms;
@@ -1312,21 +1299,11 @@ export async function start(root, game) {
     if(plan.bonus){
      const zoom=1.15;
      place(sky,(W-skyWidth*zoom)*clamp(x/plan.goal),0,skyWidth*zoom,skyHeight*zoom);
-     const cloth=[0xba82cc,0xe68caa,0x7094c5];
      rug.clear().rect(0,floor,W,H).fill(0xd099c0);
-     for(let i=Math.floor(cam/240)-1;i<=(cam+W)/240+1;i++){
-      const left=i*240-cam;
-      rug.roundRect(left-1,floor-7,243,H-floor+30,17).fill(cloth[i<10?0:i<20?1:2]);
-      rug.roundRect(left+7,floor+3,226,H-floor+25,14).stroke({color:0xfff0cc,width:3,alpha:.6});
-      for(let j=0;j<6;j++)rug.circle(left+20+j*40,floor+22,4).fill(0xffe6d8);
-      rug.star(left+120,floor+86,5,24).fill({color:0xfff5df,alpha:.52});
-     }
     }else if(plan.world!==0){
      place(sky,(W-skyWidth)*.88,0,skyWidth,skyHeight);
     }
     if(plan.world===3)clouds.forEach((s,i)=>place(s,95+i*W*.56-cam*.05,H*.13+i%2*H*.15,209,107));
-    tiles(grass,cam,floor-57,2760,231);
-    place(earth,0,floor+173,W,Math.max(1,H-floor-172));earth.tilePosition.x=-cam;earth.tileScale.set(2760/g.width,1.35);
     const nearWater=plan.stream&&cam<3000&&cam+W>2050;
     for(const obj of [duck,cap,pool,rings])obj.visible=nearWater;
     if(nearWater)creek(cam,x,y,face,ride,timer,origin);
@@ -1454,6 +1431,8 @@ export async function start(root, game) {
     if(win&&!plan.boss&&!celebration&&mode==='play'){celebration=1.35;burst(x,260,55)}
     mix(dt,x,y,vx,air,ride,landed,impact,run);
     drawForest(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting,level===3&&celebration>0);
+    drawSweet(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting);
+    drawDream(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting);
     app.render();
    }
    raf=requestAnimationFrame(tick);
