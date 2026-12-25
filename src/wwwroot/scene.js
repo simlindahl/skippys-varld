@@ -1,3 +1,4 @@
+import {atlas} from './atlas.js';
 import {sweet} from './sweet.js';
 import {dream} from './dream.js';
 import {furnish} from './home.js';
@@ -223,11 +224,16 @@ export async function start(root, game) {
   }
 
   const profileKey='skippy.v1';
-  let save={at:0,catOpen:dollhouse-1,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
+  let save={at:0,furthest:{},hits:{},catOpen:dollhouse-1,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
   try{Object.assign(save,JSON.parse(localStorage.getItem(profileKey)||'{}'))}catch{}
   // Older saves had a separate shortcut. Keep previously unlocked stops.
   if(save.open>=12||save.done[11]||save.at>=dollhouse)
    save.catOpen=Math.max(save.catOpen,dollhouse,save.at);
+  let mapWorld=0,newLink=false;
+  for(const n of campaign)if(save.done[n]){
+   save.furthest[n]=1;
+   if(n%4===3)save.hits[n]=3;
+  }
   let storageOK=true;
   function persist(){try{localStorage.setItem(profileKey,JSON.stringify(save))}catch{storageOK=false}}
   const src=n=>assets[n]||n+'.webp';
@@ -297,7 +303,7 @@ export async function start(root, game) {
    node.onended=()=>voices.delete(node);
   }
   function playClip(name,volume,rate=1,offset=0,length){
-   if(!playing||!clips[name])return;
+   if(!clips[name]||!save.sound||document.hidden||(!playing&&mode!=='win'))return;
    const node=audioCtx.createBufferSource(),gain=audioCtx.createGain();
    gain.gain.value=volume;node.buffer=clips[name];node.playbackRate.value=rate;
    node.connect(gain).connect(audioCtx.destination);
@@ -427,9 +433,13 @@ export async function start(root, game) {
    hud();
   }
   function completed(){
+   const destination=nextStop(level);
+   newLink=level!==lastLevel&&destination>(destination>=dollhouse?save.catOpen:save.open);
    save.done[level]=true;
+   save.furthest[level]=1;
+   if(plan.boss)save.hits[level]=3;
    if(plan.room)save.kittens=Math.max(save.kittens||0,count(starMask));
-   save.at=nextStop(level);
+   save.at=destination;
    if(save.at>=dollhouse)save.catOpen=Math.max(save.catOpen,save.at);
    else save.open=Math.max(save.open,save.at);
    save.hearts[level]=Math.max(tally,save.hearts[level]||0);
@@ -554,7 +564,7 @@ export async function start(root, game) {
       guide.moveTo(edge,floor-292).lineTo(edge+25*sign,floor-267).lineTo(edge,floor-242).stroke({width:12,color:0xfff6b3,cap:'round'});
      }
      if(x>=offset&&!cool&&air&&y>65&&Math.abs(tx-x)<reach&&Math.abs(y+115-ty)<150){
-      bossHits++;bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
+      bossHits++;if(bossHits>(save.hits[level]||0)){save.hits[level]=bossHits;persist()}bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
       if(bossHits===3){
        celebration=w===0?3.6:level===lastLevel?3.7:1.65;
        if(w===0){hugFrom=offset+bx;caption('Kramkalaset')}
@@ -998,14 +1008,14 @@ export async function start(root, game) {
    if(next!=='play'){passage?.remove();signature?.pause()}
    if(next==='play'||next==='title'||next==='win'||next==='final'||next==='pause')trail.length=0;
    if((next==='pause'||next==='parents')&&mode==='play')index=0;
-   if(!returning&&next!==mode&&['map','closet','home','parents'].includes(next)){
+   if(!returning&&next!==mode&&['map','trail','closet','home','parents'].includes(next)){
     trail.push({mode,index:menuIndex});
    }
    if(next===mode&&!returning&&next!=='map')index=menuIndex;
    cancelHold();connectionPause=false;
    clear();if(next!=='play')lab.hidden=true;mode=next;if(next==='play')unlock();else soundtrack();message.hidden=next==='play';
    $('#pad').style.visibility=$('#hud').style.visibility=message.hidden?'visible':'hidden';
-   if(message.hidden){document.activeElement?.blur();return}
+   if(message.hidden){$('#options').replaceChildren();document.activeElement?.blur();return}
    const area=$('#options'),primary=$('#resume'),strap=$('#strap'),title=$('h1');
    message.className=next;area.replaceChildren();primary.hidden=false;
    message.style.backgroundImage=['title','home','final'].includes(next)?'url("'+src('home')+'")':'';
@@ -1057,25 +1067,29 @@ export async function start(root, game) {
     primary.onclick=()=>{enterStory();play(save.at)};
     shortcuts();
     if(adult)button('Hattar',()=>change('closet'));
-   }else if(next==='map'){
-    title.textContent='Välj bana';strap.textContent='';
-    for(const [place,w] of itinerary.entries()){
-     const patch=document.createElement('section');
-     patch.style.gridArea=(place<3?1:2)+' / '+(place<3?place+1:6-place);
-     patch.innerHTML='<h2>'+worlds[w][0]+'</h2>';
-     area.append(patch);
-     for(let i=0;i<4;i++){
-      const n=w*4+i, name=design(n).name;
-      const locked=n>(n>=dollhouse?save.catOpen:save.open);
-      const b=button(i===3?'<img alt="" src="'+src(friendArt(w))+'">':String(i+1),()=>play(n),locked);
-      patch.append(b);b.title=name;b.dataset.level=n;
-      b.setAttribute('aria-label',name);
-      if(save.done[n])b.dataset.stars=i===3?'✓':'★'.repeat(save.stars[n]||0)||'✓';
-      if(n===save.at)b.setAttribute('aria-current','step');
-     }
-    }
-    index=1+[...area.querySelectorAll('button:enabled')].findIndex(b=>b.hasAttribute('aria-current'));
-    primary.textContent='Tillbaka';primary.onclick=back;
+   }else if(next==='map'||next==='trail'||(next==='win'&&newLink&&!adult)){
+    const reveal=next==='win';
+    const overview=reveal?plan.boss:next==='map';
+    if(reveal&&!returning)mapWorld=plan.world;
+    message.classList.add('atlas',overview?'overview':'detail');
+    title.textContent=overview?'Välj värld':worlds[mapWorld][0];
+    strap.textContent='';
+    const show=w=>{
+     mapWorld=w;
+     const cloth=area.querySelector('.cloth');
+     if(reduce.matches||!cloth.animate){change('trail');return}
+     if(cloth.dataset.zooming)return;
+     cloth.dataset.zooming='yes';
+     const target=cloth.querySelector('[data-world="'+w+'"]');
+     cloth.style.transformOrigin=target.style.left+' '+target.style.top;
+     const zoom=cloth.animate([{scale:'1'},{scale:'1.85',opacity:.25}],{duration:245,easing:'ease-in',fill:'forwards'});
+     zoom.onfinish=()=>{if(area.contains(cloth))change('trail')};
+    };
+    const active=atlas({area,world:overview?-1:mapWorld,from:overview&&returning?mapWorld:null,save,itinerary,worlds,design,button,
+     visit:show,play,unlocking:reveal&&!returning&&!reduce.matches,chime:()=>playClip('heart-tone',.42,1.35)});
+    if(!reveal&&!returning)index=1+[...area.querySelectorAll('button:enabled')].indexOf(active);
+    primary.textContent=reveal?'Nästa ▶':'Tillbaka';
+    primary.onclick=reveal?()=>play(save.at):back;
    }else if(next==='closet'){
     title.textContent='Hattlådan';
     strap.textContent='♥ '+sum(save.hearts)+'    ★ '+sum(save.stars);
@@ -1151,8 +1165,9 @@ export async function start(root, game) {
    if(!lab.hidden&&e.code==='Escape'){showLab(false);return}
    if(lab.contains(e.target)&&e.target.type==='range'&&e.code.startsWith('Arrow'))return;
    if(portrait.matches)return;
+   if((mode==='map'||mode==='trail')&&e.code.startsWith('Arrow')){e.preventDefault();if(!e.repeat)moveSelection({ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.code]);return}
    if(mode!=='play'&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)navigate(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1);return}
-   if(mode!=='play'&&e.code==='Escape'){change(mode==='pause'||mode==='parents'?'play':'title');return}
+   if(mode!=='play'&&e.code==='Escape'){back();return}
    if(!codes[e.code]&&!['Escape','KeyP','Enter'].includes(e.code))return;
    e.preventDefault();if(e.repeat)return;
    if(['Escape','KeyP','Enter'].includes(e.code)||(mode!=='play'&&codes[e.code]==='jump'))return toggle();
@@ -1226,7 +1241,7 @@ export async function start(root, game) {
    for(const item of items){
     const [u,v]=center(item),forward=step*(horizontal?u-x:v-y);
     const across=Math.abs(horizontal?v-y:u-x);
-    if(forward<4||horizontal&&across>24)continue;
+    if(forward<4||horizontal&&across>24&&!message.classList.contains("atlas"))continue;
     const cost=forward+across*1.6;
     if(cost<best){best=cost;choice=item}
    }
@@ -1333,6 +1348,10 @@ export async function start(root, game) {
      if(!chapter&&x>=1500){chapter=1;caption('Svampängen')}
      if(chapter===1&&x>=2030){chapter=2;caption('Plaskebäcken')}
     }
+    // Percent checkpoints limit synchronous writes. Boss arenas reserve the last third for hits.
+    const distance=plan.boss?(2*clamp(x/plan.arena)+bossHits/3)/3:clamp(x/plan.goal);
+    const reached=Math.min(.99,Math.floor(distance*100)/100);
+    if(reached>(save.furthest[level]||0)){save.furthest[level]=reached;persist()}
     const restarting=reset;
     if(reset){prizeAge=1;turn=danceTime=0;oldFace=face;wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
@@ -1378,7 +1397,7 @@ export async function start(root, game) {
      const h=hearts[i],j=i-plan.items.length,star=j>=0;
      const hit=star?Math.abs(x-hx)<105&&Math.abs(y+120-hy)<(plan.room?134:104):mask&(1<<i);
      if(h.hit===null&&hit){
-       h.hit=now;if(star)starMask|=1<<j;else tally++;
+       h.hit=now;if(star)starMask|=1<<j;else if(++tally>(save.hearts[level]||0)){save.hearts[level]=tally;persist()}
        prizeAge=0;
        pickup(star);burst(hx,hy);hud();
      }

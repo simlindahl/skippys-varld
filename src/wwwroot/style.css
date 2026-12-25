@@ -352,47 +352,79 @@ main[data-world="dollhouse"] #pad button:not([data-key=jump]) {--felt:linear-gra
  #room .treat {transform:translate(-110px,35px)}
 }
 
-/* A single quilt with six islands. Buttons remain native focus targets. */
-#message.map {background:#599e9e}
-#message.map>div {
- --unit:min(1vw,1.78vh);
- width:min(100vw,178vh);height:min(100vh,65vw);position:relative;
+/* One coordinate space for painted fabric, stitched paths and native controls. */
+#message.atlas {background:repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 3px),#30b8bd}
+#message.atlas>div {
+ --u:min(1vw,1.77778vh);
+ width:calc(100 * var(--u));height:calc(56.25 * var(--u));position:relative;
  max-width:none;min-width:0;padding:0;border:none;outline:none;border-radius:0;
- background:url("quilt.webp") center/100% 100% no-repeat;box-shadow:none;
+ background:none;box-shadow:none;animation:none;
 }
-#message.map :is(h1,#strap){display:none}
-#message.map #options {
- position:absolute;inset:0;display:grid;grid-template:repeat(2,1fr)/repeat(3,1fr);
- gap:0;margin:0;
+#message.atlas #strap,#message.overview h1{display:none}
+#message.atlas #options,#message.atlas .cloth{
+ display:block;position:absolute;inset:0;margin:0;padding:0;background-size:100% 100%;
 }
-#message.map section {
- display:flex;align-items:end;justify-content:center;position:relative;
- padding-bottom:calc(3.1 * var(--unit));gap:calc(.65 * var(--unit));
+#message.atlas .cloth{isolation:isolate}
+#message.atlas #options button {
+ position:absolute;translate:-50% -50%;z-index:3;opacity:1;filter:none;border:none;
+ background:none;box-shadow:none;padding:0;min-width:0;overflow:visible;
+ width:10.6%;height:18.85%;font:bold calc(5.6 * var(--u)) Georgia;color:#ac163c;
 }
-#message.map h2 {
- position:absolute;bottom:calc(9.3 * var(--unit));margin:0;
- background:#fff3ce;color:#503320;box-shadow:0 3px 4px #582e3c66;
- border-radius:1em;padding:.2em .8em;font:bold calc(1.75 * var(--unit)) Georgia;
- outline:1px dashed #b78b58;outline-offset:-3px;
+#message.atlas #options button::before{display:none}
+#message.atlas #options [data-world]{width:25%;height:30%;border-radius:40%}
+#message.atlas .ribbon,#message.detail h1,#message.atlas .best{
+ white-space:nowrap;position:absolute;left:50%;translate:-50% 0;
+ background:repeating-linear-gradient(60deg,#c8832610 0 1px,transparent 1px 3px),#fff1c9;
+ font:bold calc(2.15 * var(--u)) Georgia;color:#613217;text-shadow:0 1px white;
+ border-radius:30% 25% 35% 22%/35% 40% 36% 39%;padding:.28em .68em;
+ outline:calc(.12 * var(--u)) dashed #c79562;outline-offset:calc(-.29 * var(--u));
+ box-shadow:0 .12em #ae7540,0 .22em .28em #451e2266;
 }
-#message.map #options button {
- width:calc(5.65 * var(--unit));height:calc(5.65 * var(--unit));min-width:0;
- padding:0;border-radius:50%;font:bold calc(2.6 * var(--unit)) Georgia;
- background:#fff6cb;color:#573622;box-shadow:0 3px #986448,0 5px 6px #64331e66;
+#message.atlas .ribbon{top:68%;rotate:-3deg}
+#message.atlas [data-world]:nth-of-type(even) .ribbon{rotate:3deg}
+#message.detail h1{top:2%;margin:0;z-index:5;font-size:calc(3.35 * var(--u));rotate:-2deg;pointer-events:none}
+#message.atlas .brass{position:absolute;width:37%;left:50%;bottom:-12%;translate:-50% 0;filter:drop-shadow(0 2px 2px #5a3929aa)}
+#message.atlas .ribbon .brass{width:calc(3.25 * var(--u));top:83%}
+#message.atlas .coin{
+ position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
+ background:conic-gradient(#57d784 var(--pct),#e6c694 0);
+ border:calc(.38 * var(--u)) solid #fff3cc;
+ box-shadow:0 calc(.4 * var(--u)) #92603c,0 .15em .16em #441f1f88,inset 0 0 .1em #693918;
 }
-#message.map #options button:disabled{opacity:1;filter:none;background:#d6c3a9;color:#766149}
-#message.map #options button:disabled img{filter:grayscale(.8)}
-#message.map #options button[aria-current]{background:#e64366;color:white;outline:3px solid ivory}
-#message.map #options button:focus-visible,main.gamepad #message.map #options button:focus {
- outline:3px solid #fff;box-shadow:0 0 0 6px #593566;z-index:2
+#message.atlas .coin b{
+ display:grid;place-items:center;width:84%;height:84%;border-radius:50%;
+ outline:calc(.13 * var(--u)) dashed #b58b5f;outline-offset:calc(-.34 * var(--u));
+ background:repeating-linear-gradient(45deg,#a85a1810 0 1px,transparent 1px 3px),#fff3d4;
+ text-shadow:0 .035em .025em #65241755;box-shadow:0 1px 5px #512e1a88;
 }
-#message.map #options img{max-width:83%;max-height:85%;object-fit:contain}
-#message.map #options [data-stars]::after {
- position:absolute;top:82%;background:#805231;border-radius:1em;padding:0 .25em;
- color:#ffdd64;font: bold calc(1.4 * var(--unit)) sans-serif;
+#message.atlas :disabled .coin{background:#b4a393;color:#59463f;border-color:#ebe0cc}
+#message.atlas :disabled .coin b{background:#d7c6ba}
+#message.atlas .coin i{position:absolute;bottom:-4%;right:-4%;border-radius:50%;background:#ffefd0;color:#238740;font:bold calc(2.2 * var(--u))/1.4 sans-serif;width:32%;box-shadow:0 2px 3px #562e26aa}
+#message.atlas .best{top:107%;font-size:calc(2.1 * var(--u));padding:.22em .65em}
+#message.atlas em{font-style:normal;color:#d82042}
+#message.atlas .guideBunny{position:absolute;z-index:4;translate:-50% -50%;pointer-events:none;width:14%;aspect-ratio:1}
+#message.overview .guideBunny{width:10%}
+#message.atlas #resume{
+ position:absolute;top:2%;left:1%;margin:0;width:7%;height:12.45%;min-height:0;min-width:0;
+ font-size:0;padding:0;background:#fff2cf;color:#ba1f46;z-index:6;
 }
-#message.map #resume {
- position:absolute;left:1%;top:2%;margin:0;width:calc(6 * var(--unit));
- height:calc(6 * var(--unit));min-height:0;min-width:0;padding:0;font-size:0;
+#message.atlas #resume::after{content:'↶';font-size:calc(4 * var(--u))}
+#message.atlas.win #resume{top:auto;bottom:2%;left:42%;width:16%;height:10%;background:#c1234b;color:white;font-size:calc(2.25 * var(--u))}
+#message.atlas.win #resume::after{content:none}
+#message.atlas #options button:focus-visible,main.gamepad #message.atlas #options button:focus {
+ outline:calc(.32 * var(--u)) solid white;box-shadow:0 0 0 calc(.64 * var(--u)) #703251;
 }
-#message.map #resume::after{content:'↶';font-size:calc(3.8 * var(--unit))}
+@media(prefers-reduced-motion:no-preference){
+ #message.detail .cloth{animation:land .54s cubic-bezier(.17,.72,.21,1)}
+ #message.overview .cloth{animation:outward .48s ease-out}
+ #message.atlas #options .receiving{filter:grayscale(.95)}
+ #message.atlas .stitched{animation:knotted .55s ease-out}
+}
+@keyframes land{from{scale:.68;opacity:.5}75%{scale:1.015}}
+@keyframes outward{from{scale:1.18;opacity:.65}}
+@keyframes knotted{25%{scale:1.18 .84}55%{scale:.94 1.16}80%{scale:1.06 .96}}
+#message.atlas .cloth{transform-origin:var(--origin,center)}
+#message.atlas.overview .ribbon{font-size:calc(2.42 * var(--u))}
+#message.atlas.overview [data-world="4"] .ribbon{font-size:calc(2.2 * var(--u))}
+/* The gap between rows keeps the next button clear of the world names. */
+#message.atlas.overview.win #resume{top:43.7%;bottom:auto;left:42.5%;width:15%}

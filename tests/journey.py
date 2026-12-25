@@ -108,6 +108,7 @@ def journey(browser, kind, replay):
     page.locator("#message.title #resume").wait_for()
     profile = page.evaluate("JSON.parse(localStorage.getItem('skippy.v1'))")
     assert all(profile["done"][str(n)] for n in range(24))
+    assert all(profile["furthest"][str(n)] == 1 for n in range(24)), profile["furthest"]
     assert profile["kittens"] == 3 and profile["open"] == 19
     assert all(profile["hearts"][str(n)] > 0 for n in range(24) if n % 4 != 3)
     assert not errors, errors

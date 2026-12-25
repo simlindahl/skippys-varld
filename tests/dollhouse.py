@@ -17,16 +17,21 @@ with sync_playwright() as pw:
     }))""")
     page.reload()
     page.locator(".toMap").tap()
-    assert page.locator("#options section").count()==6
-    assert page.locator("#options button:enabled").count()==4
-    assert page.get_by_label("Garnhissen").is_disabled()
-    page.get_by_label("Kuddkojan").tap()
+    assert page.locator("#options button[data-world]").count()==6
+    assert page.locator("#options button:enabled").count()==2
+    page.locator('#options [data-world="5"]').tap()
+    page.locator("#message.trail").wait_for()
+    assert page.locator("#options button:enabled").count()==1
+    assert page.locator('[data-level="21"]').is_disabled()
+    page.locator('[data-level="20"]').tap()
     page.locator("#pause").wait_for()
     page.reload()
     page.locator(".toHome").tap()
     assert page.locator('.keepsakes img[src="kitten.webp"]').count() == 3
     page.locator("#resume").tap()
-    assert page.get_by_label("Kuddkojan").evaluate("b=>b===document.activeElement")
+    page.locator('#options [data-world="5"]').tap()
+    page.locator("#message.trail").wait_for()
+    assert page.locator('[data-level="20"]').evaluate("b=>b===document.activeElement")
     state = page.evaluate("JSON.parse(localStorage.getItem('skippy.v1'))")
     assert (state["open"],state["at"],state["kittens"],state["hearts"]["0"]) == (2,20,3,7)
     assert not errors,errors
