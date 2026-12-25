@@ -1,3 +1,4 @@
+import {companion} from './companion.js';
 import {swimmer} from './thread.js';
 
 // The corners follow the screen, the logo and controls follow its shorter side.
@@ -18,4 +19,5 @@ export function welcome(area){
   <svg class="sailing boat" viewBox="-90 -90 180 125">${swimmer(0,0,1,false)}</svg>
   <i class="brand"></i>`;
  area.append(decor);
+ companion(decor.querySelector('.brand'),'title');
 }

@@ -60,3 +60,12 @@ main.gamepad #message:has(#room) button:focus{outline:3px solid white;box-shadow
 #room .keepsakes{right:7%;bottom:max(4%,calc(54% - 50vh));width:min(43%,45vw)}
 #room.sleep .keepsakes{filter:brightness(.7) drop-shadow(0 5px 3px #50230077)}
 #room .dreaming{transform:translateY(max(0px,calc(23vw - 46vh)))}
+#room .companion{position:absolute;left:60.4067%;top:8.5016%;width:39.5933%;height:63.762%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #message:has(#room .companion){background-image:url(chair.webp)!important}
+ #message:has(#room.sleep .companion) #greeting{display:none}
+ #room:has(.companion){background:transparent}
+ #room:has(.companion)::before{content:'';position:absolute;inset:0;transition:background .95s}
+ #room.sleep:has(.companion)::before{background:#24154799;z-index:1}
+ #room:has(.companion) .careScene{z-index:2}
+}
