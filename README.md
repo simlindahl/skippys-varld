@@ -4,6 +4,8 @@
 
 Ett plattformsspel med Blazor WebAssembly och PixiJS. Spela i liggande läge med pekskärm, tangentbord eller handkontroll. Öppna spelet med internet första gången och vänta på ”Redo för offlinespel”.
 
+[Utvecklingsplan och aktuell etapp](ROADMAP.md)
+
 ## Kör lokalt
 
 Installera .NET 10 SDK och kör från repots rot.
