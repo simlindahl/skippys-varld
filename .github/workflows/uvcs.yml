@@ -33,6 +33,8 @@ jobs:
           sudo apt-get install -y plasticscm-client-core
           cm version
           cm help account login
+          cm help workspace create
+          cm help checkin
       - name: Mirror to dedicated UVCS repository
         env:
           ORG: ${{ vars.UVCS_ORG }}
@@ -47,9 +49,16 @@ jobs:
           printf '%s\n' "$PASSWORD" | cm account login "$ORG@cloud" --user="$LOGIN" --passwordfromstdin
           unset PASSWORD LOGIN
           dest="$RUNNER_TEMP/mirror"
-          cm workspace create "mirror-$GITHUB_RUN_ID" "$dest" "skippys-varld@$ORG@cloud"
+          server="$ORG@cloud"
+          cm repo list "$server" --format='{repname}' > "$RUNNER_TEMP/repos"
+          repo='Skippys Varld/skippys-varld'
+          if ! grep -Fxq "$repo" "$RUNNER_TEMP/repos"; then
+            repo=skippys-varld
+            grep -Fxq "$repo" "$RUNNER_TEMP/repos" || exit 1
+          fi
+          cm workspace create "mirror-$GITHUB_RUN_ID" "$dest" "$repo@$server"
           cd "$dest"
-          cm update .
+          cm update
           if [[ -f .mirror-source ]]; then
             grep -Fxq "$GITHUB_REPOSITORY" .mirror-source
           elif find . -mindepth 1 -maxdepth 1 ! -name .plastic | grep -q .; then
@@ -62,3 +71,11 @@ jobs:
             rsync -r --checksum --delete "$RUNNER_TEMP/source/$dir/" "$dest/$dir/"
           done
           cm checkin . --all --private -c="GitHub $GITHUB_SHA"
+          verify="$RUNNER_TEMP/verify"
+          cm workspace create "verify-$GITHUB_RUN_ID" "$verify" "$repo@$server"
+          cd "$verify"
+          cm update
+          grep -Fxq "$GITHUB_SHA" .github-revision
+          for dir in Assets Packages ProjectSettings; do
+            diff -qr "$RUNNER_TEMP/source/$dir" "$verify/$dir"
+          done
