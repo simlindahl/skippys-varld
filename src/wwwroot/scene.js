@@ -978,8 +978,8 @@ export async function start(root, game) {
    passage=overlay;
    const animation=overlay.animate([
     {transform:'scale(1)',opacity:1},
-    {transform:'translateX(5%) scale(1.65)',opacity:.95,offset:.46},
-    {transform:'translateX(12%) scale(3.2)',opacity:0}
+    {transform:'scale(1.45)',opacity:.95,offset:.46},
+    {transform:'scale(2.6)',opacity:0}
    ],{duration:570,easing:'cubic-bezier(.36,0,.49,1)'});
    animation.onfinish=()=>{overlay.remove();if(passage===overlay)passage=null};
   }
@@ -1018,7 +1018,7 @@ export async function start(root, game) {
    if(message.hidden){$('#options').replaceChildren();document.activeElement?.blur();return}
    const area=$('#options'),primary=$('#resume'),strap=$('#strap'),title=$('h1');
    message.className=next;area.replaceChildren();primary.hidden=false;
-   message.style.backgroundImage=['title','home','final'].includes(next)?'url("'+src('home')+'")':'';
+   message.style.backgroundImage=next==='title'?'url("welcome.webp")':['home','final'].includes(next)?'url("'+src('home')+'")':'';
    title.textContent='Paus';strap.textContent=plan.name;
    primary.textContent='Fortsätt ▶';primary.onclick=()=>change('play');
    function button(label,act,disabled=false){
@@ -1048,25 +1048,20 @@ export async function start(root, game) {
     button('Rörelsefysik',()=>{change('play');showLab(true)});
     button('Huvudmeny',()=>change('title'));
    }else if(next==='title'){
-    // One hand-drawn centreline for the plush letters, piping and embroidery.
-    title.innerHTML=`<svg role="img" aria-label="Skippy" viewBox="0 0 405 154" fill="none" stroke-linecap="round" stroke-linejoin="round">
-     <defs><path id="letters" d="M75 36C57 12 9 43 33 63C44 73 79 60 76 85C74 103 41 114 23 99
-      M106 24L108 96M145 48L109 75L148 96M176 47L177 92
-      M207 44L209 128M209 63C221 24 263 46 248 78Q235 102 209 83
-      M279 48L277 131M280 68C294 30 334 53 317 84Q304 105 279 88
-      M346 53Q335 112 379 89M385 58Q380 156 339 126"/></defs>
-     <use href="#letters" stroke="#674020" stroke-width="39" y="5"/>
-     <use href="#letters" stroke="#fff1c8" stroke-width="37"/>
-     <use href="#letters" stroke="#38561f" stroke-width="25" y="3"/>
-     <use href="#letters" stroke="#739436" stroke-width="24"/>
-     <use href="#letters" stroke="#bcd875" stroke-width="2.2" stroke-dasharray="4 6"/>
-     <path class="love" stroke="#fff1c8" stroke-width="5" fill="#ed4968" d="M176 35C134 12 165 -4 176 12C193 -6 215 18 176 35Z"/>
-    </svg>`;
-    strap.textContent='Det stora kramäventyret';
+    title.textContent='Skippys värld';
+    strap.textContent='';
+    // The title and controls share a single, uncropped textile pattern.
+    for(const [x,y,delay] of [[11,48,0],[94,57,1.3],[70,6,2.1],[87,43,3.2]]){
+     const glint=document.createElement('i');
+     glint.className='glint';glint.setAttribute('aria-hidden','true');
+     glint.style.cssText='left:'+x+'%;top:'+y+'%;animation-delay:'+delay+'s';
+     area.append(glint);
+    }
     primary.textContent=save.open||save.at?'Fortsätt ▶':'Spela ▶';
     primary.onclick=()=>{enterStory();play(save.at)};
-    shortcuts();
-    if(adult)button('Hattar',()=>change('closet'));
+    button('Skippys hem',()=>change('home')).className='toHome';
+    button('Välj bana',map).className='toMap';
+    if(adult)button('Hattar',()=>change('closet')).className='toHats';
    }else if(next==='map'||next==='trail'||(next==='win'&&newLink&&!adult)){
     const reveal=next==='win';
     const overview=reveal?plan.boss:next==='map';

@@ -1,6 +1,10 @@
 # Omslaget och Skippys kroppsspråk
 
-![Välj bana öppnar sex öar på en gemensam karta. En ö öppnar en egen karta med fyra stora knappar. Tillbaka går en nivå upp. Skippy står vid den senast valda banan.
+![Startön](cover.jpg)
+
+Startön använder welcome.webp. Bilden och knapparna har gemensamma koordinater. Kör `python tests/title.py` för att prova touch, tangentbord och simulerad handkontroll offline.
+
+Välj bana öppnar sex öar på en gemensam karta. En ö öppnar en egen karta med fyra stora knappar. Tillbaka går en nivå upp. Skippy står vid den senast valda banan.
 
 ![Världskarta](map.jpg)
 
