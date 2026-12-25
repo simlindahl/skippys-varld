@@ -30,10 +30,12 @@ public sealed class Level
         gravity=gravityScale;
     }
     const double Step = 1d / 120, TopSpeed = 260;
-    double x = 225, y, vx, vy, buffer, carry, assist, anticipation, landing;
-    double acceleration=1300, braking=1450, fall=1920, drag=400, glideLimit=175;
+    double x = 225, y, vx, vy, carry, assist, anticipation, landing;
+    double acceleration=1300, braking=1700, fall=1920, drag=400, glideLimit=175;
+    const int JumpWindow = 30; // 250 ms at 120 Hz
+    int bufferedSteps;
     double grace;
-    bool gliding, sustaining;
+    bool gliding, sustaining, jumping;
     public void Tune(double accel, double brake, double descent, double airDrag, double glide)
     {
         acceleration=Math.Clamp(accel,850,2050);
@@ -69,8 +71,8 @@ public sealed class Level
         if (reset)
         {
             elapsed=0; MovePlatforms();
-            grace=0; gliding=sustaining=false; x = 225; timer = ride = 0;
-            y = vx = vy = buffer = carry = assist = anticipation = landing = mask = 0;
+            grace=0; gliding=sustaining=jumping=false; x = 225; timer = ride = 0;
+            y = vx = vy = carry = assist = anticipation = landing = bufferedSteps = mask = 0;
             facing = 1;
         }
         int action = AvailableRide(direction);
@@ -79,7 +81,7 @@ public sealed class Level
             if (direction != 0) facing = direction;
             Begin(action);
         }
-        else if (jump && ride == 0 && anticipation == 0) buffer = .25;
+        else if (jump && ride == 0 && anticipation == 0) bufferedSteps = JumpWindow;
         carry += Math.Clamp(dt, 0, .1);
         while (carry >= Step)
         {
@@ -100,19 +102,19 @@ public sealed class Level
         bool grounded = y == Floor(x);
         if (direction != 0) assist = 0;
         if(grounded) grace=.2; else grace=Math.Max(0,grace-Step);
-        if (buffer > 0 && grace > 0 && landing < .2 && anticipation==0)
+        if (bufferedSteps > 0 && grace > 0 && landing <= .24 && anticipation==0)
         {
             anticipation = grounded ? .075 : Step;
-            buffer = 0;
+            bufferedSteps = 0;
         }
-        buffer = Math.Max(0, buffer-Step);
+
         landing = Math.Max(0, landing-Step);
         if (anticipation > 0)
         {
             anticipation = Math.Max(0, anticipation-Step);
             if (anticipation == 0)
             {
-                grace=0; sustaining=held;
+                grace=0; sustaining=held; jumping=true;
                 vy = 810*Math.Sqrt(gravity);
                 if (y == 0 && Logs.Any(l => (l-x)*facing is > 0 and < 165))
                     assist = 1.06;
@@ -134,7 +136,10 @@ public sealed class Level
             if (x >= 2650 && next < 2650) next = 2650;
             if (x is > 2350 and < 2650) next = x;
         }
-        if (Floor(next)>y || next==x) vx=0;
+        // Let descending paws catch a lip, never climb a wall from the ground.
+        double lip = Floor(next) - y;
+        bool catchLip = !grounded && vy < 0 && lip is > 0 and <= 8;
+        if ((lip > 0 && !catchLip) || next==x) vx=0;
         else x=next;
         var floor = Floor(x);
         // A tap still clears the tallest obstacle. Holding extends ascent and catches the descent.
@@ -143,12 +148,20 @@ public sealed class Level
         if(gliding)
             vy += Math.Clamp(-glideLimit*Math.Sqrt(gravity)-vy,-900*Step,2400*Step);
         else
-            vy -= (vy>0 ? (sustaining ? 1370 : 1690) : fall)*Step*gravity;
+        {
+            double pull = vy>0 ? (sustaining ? 1370 : 1690) : fall;
+            // Keep launch height and glide intact. Ease into free fall near the apex.
+            if (jumping && vy<=0 && y>floor)
+                pull *= .55 + .45 * Ease(Math.Min(1, -vy/140));
+            vy -= pull*Step*gravity;
+        }
         y += vy*Step;
+        // The landing animation must not spend any of the player's input window.
+        if (y > floor && bufferedSteps > 0) bufferedSteps--;
         if (y <= floor)
         {
             if (vy < -100) landing = .27;
-            gliding=false;
+            jumping=gliding=false;
             y = floor;
             vy = 0;
         }
@@ -156,9 +169,10 @@ public sealed class Level
 
     void Begin(int kind)
     {
-        grace=0; gliding=sustaining=false; ride = kind;
+        grace=0; gliding=sustaining=jumping=false; ride = kind;
         origin = x;
-        timer = buffer = assist = anticipation = landing = vx = 0;
+        bufferedSteps = 0;
+        timer = assist = anticipation = landing = vx = 0;
         vy = 0;
     }
 
@@ -166,7 +180,7 @@ public sealed class Level
     void Cross()
     {
         timer += Step;
-        buffer = 0;
+        bufferedSteps = 0;
         if (ride == 1)
         {
             if (timer < .36)
