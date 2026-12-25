@@ -1,113 +1,382 @@
-using UnityEngine;
 using System.Runtime.InteropServices;
+using UnityEngine;
 using Skippy;
 
 public class Forest : MonoBehaviour
 {
     [DllImport("__Internal")] static extern int ForestInput();
-    [DllImport("__Internal")] static extern void ForestStatus(int count,int state);
+    [DllImport("__Internal")] static extern void ForestStatus(int count, int state);
+
+    const float Finish = (float)Level.ForestGoal;
+    const float Celebration = .85f;
+    static readonly double[][] HeartLayout = Level.ForestHearts;
+    static readonly double[][] LogLayout = Level.ForestLogs;
     readonly Level level = new Level();
-    readonly double[][] hearts = {new[]{490d,120d},new[]{995d,263d},new[]{1560d,115d},new[]{2250d,185d},new[]{2490d,346d},new[]{2940d,120d},new[]{3210d,245d}};
-    readonly double[][] logs = {new[]{1000d,85d},new[]{3210d,100d}};
-    SpriteRenderer bunny, sky, mushroom, duck, water, eyes;
-    SpriteRenderer[] tokens;
-    Sprite[] frames = new Sprite[36];
-    Sprite idle;
+    readonly double[] state = new double[15 + LogLayout.Length];
+    readonly Sprite[] stride = new Sprite[36];
+    readonly SpriteRenderer[] hearts = new SpriteRenderer[HeartLayout.Length];
+    readonly SpriteRenderer[] logs = new SpriteRenderer[LogLayout.Length];
+    readonly SpriteRenderer[] pollen = new SpriteRenderer[18];
+    readonly Spark[] sparks = new Spark[30];
+
+    struct Spark
+    {
+        public SpriteRenderer sprite;
+        public float x, y, vx, vy, age, duration, size;
+    }
+
     Camera view;
     AudioSource music;
-    float phase, clock, cameraX;
-    int previous, status=-1, count=-1;
+    Sprite resting;
+    SpriteRenderer bunny, eyes, shadow, sky, mushroom, duck, water, flag;
+    Transform farHills, nearHills;
+    float clock, phase, lean, celebration, cameraX, cameraY, pan, lift, look, duckX;
+    int previous, mask, lastStatus = -1, nextSpark;
+    bool airborne;
 
-    static Sprite Cut(Texture2D tex,int x,int y,int w,int h) =>
-        Sprite.Create(tex,new Rect(x,y,w,h),new Vector2(.5f,0),1,0,SpriteMeshType.FullRect);
-    static SpriteRenderer Place(string id,int layer,float x,float y,float width,float height){
-        var tex=Resources.Load<Texture2D>(id);
-        var r=new GameObject(id).AddComponent<SpriteRenderer>();
-        r.sprite=Cut(tex,0,0,tex.width,tex.height);
-        r.sortingOrder=layer;
-        Set(r,x,y,width,height);
+    static Sprite Cut(Texture2D tex, int x, int y, int w, int h) =>
+        Sprite.Create(tex, new Rect(x,y,w,h), new Vector2(.5f,0), 1, 0, SpriteMeshType.FullRect);
+
+    static Sprite Load(string name)
+    {
+        var tex = Resources.Load<Texture2D>(name);
+        return Cut(tex, 0, 0, tex.width, tex.height);
+    }
+
+    static SpriteRenderer Place(Sprite sprite, int layer, float x, float y, float w, float h)
+    {
+        var r = new GameObject(sprite.texture.name).AddComponent<SpriteRenderer>();
+        r.sprite = sprite;
+        r.sortingOrder = layer;
+        Set(r,x,y,w,h);
         return r;
     }
-    static void Set(SpriteRenderer r,float x,float y,float w,float h){
-        r.transform.position=new Vector3(x,y,0);
-        r.transform.localScale=new Vector3(w/r.sprite.rect.width,h/r.sprite.rect.height,1);
+
+    static void Set(SpriteRenderer r, float x, float y, float w, float h)
+    {
+        r.transform.position = new Vector3(x,y,0);
+        r.transform.localScale = new Vector3(w/r.sprite.rect.width,h/r.sprite.rect.height,1);
     }
-    void Start(){
-        Application.targetFrameRate=60;
-        view=gameObject.AddComponent<Camera>();
-        view.orthographic=true;
-        view.orthographicSize=450;
-        gameObject.AddComponent<AudioListener>();
-        music=gameObject.AddComponent<AudioSource>();
-        music.clip=Resources.Load<AudioClip>("meadow");
-        music.volume=.38f; music.loop=true;
-        level.Configure(hearts,logs,3640,true,1);
-        sky=Place("sky",0,800,-230,1600,900);
-        for(int i=0;i<4;i++) Place("hills",1,900+1800*i,-230,1801,600);
-        Place("grass",2,1175,-230,2350,292);
-        Place("grass",2,4150,-230,3000,292);
-        water=Place("water",3,2500,-240,310,241);
-        duck=Place("duck",4,2500,-45,122,107);
-        mushroom=Place("mushroom",5,2250,-7,171,119);
-        foreach(var p in logs)Place("log",5,(float)p[0],-9,184,(float)p[1]+23);
-        Place("flag",5,3705,-18,260,300);
-        tokens=new SpriteRenderer[hearts.Length];
-        for(int i=0;i<tokens.Length;i++)tokens[i]=Place("heart",6,(float)hearts[i][0],0,78,78);
-        var atlas=Resources.Load<Texture2D>("stride");
-        for(int i=0;i<36;i++)frames[i]=Cut(atlas,i%6*512,(5-i/6)*512,512,512);
-        bunny=Place("idle",7,225,0,255,255);
-        idle=bunny.sprite;
-        eyes=Place("blink",8,0,0,38,39);
-        Tick(0,0);
-    }
-    void Update(){
-#if UNITY_WEBGL && !UNITY_EDITOR
-        int input=ForestInput();
-#else
-        int input=(Input.GetKey(KeyCode.LeftArrow)?1:0)|(Input.GetKey(KeyCode.RightArrow)?2:0)|(Input.GetKey(KeyCode.Space)?4:0)|(Input.GetKey(KeyCode.R)?8:0);
-#endif
-        if((input&16)!=0){music.Pause();previous=input;return;}
-        if(!music.isPlaying){music.UnPause();if(!music.isPlaying)music.Play();}
-        if(status!=3 || (input&8)!=0)Tick(Time.deltaTime,input);
-        previous=input;
-    }
-    void Tick(float dt,int input){
-        clock+=dt;
-        bool reset=(input&8)!=0;
-        var s=level.Advance(dt,((input>>1)&1)-(input&1),(input&4)!=0&&(previous&4)==0,reset,(input&4)!=0);
-        float x=(float)s[0],y=(float)s[1],speed=Mathf.Abs((float)s[5])/260,t=(float)s[11];
-        float half=view.aspect*450;
-        cameraX=Mathf.Clamp(x-half*.65f,0,Mathf.Max(0,4500-2*half));
-        view.transform.position=new Vector3(cameraX+half,220,-10);
-        Set(sky,cameraX+half,-230,Mathf.Max(1600,2*half),900);
-        int score=0;
-        for(int i=0;i<tokens.Length;i++){
-            bool taken=((int)s[3]&(1<<i))!=0;
-            if(taken)score++;
-            tokens[i].enabled=!taken;
-            Set(tokens[i],(float)hearts[i][0],(float)hearts[i][1]-39+7*Mathf.Sin(3*clock+i),78,78);
+
+    // One soft brush shared by foot shadows, drifting pollen and little bursts of light.
+    static Sprite Brush()
+    {
+        const int n = 48;
+        var tex = new Texture2D(n,n,TextureFormat.RGBA32,false) {
+            name = "Pollen", wrapMode = TextureWrapMode.Clamp
+        };
+        var pixels = new Color32[n*n];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float x = (2 * (i%n) + 1f)/n - 1, y = (2 * (i/n) + 1f)/n - 1;
+            float a = Mathf.Max(0,1-x*x-y*y);
+            pixels[i] = new Color32(255,255,255,(byte)(255*a*a));
         }
-        float bow=s[10]==1?Mathf.SmoothStep(0,1,(t-.21f)/.15f)*Mathf.Exp(-8*Mathf.Max(0,t-.36f))*Mathf.Cos(24*Mathf.Max(0,t-.36f)):0;
-        Set(mushroom,2250,-7,171+24*bow,119-49*bow+2*Mathf.Sin(clock*3));
-        bool riding=s[10]==2 || (x>2350&&x<2650&&y==0);
-        Set(duck,riding?Mathf.Clamp(x,2385,2615):2500+18*Mathf.Sin(clock*1.6f),riding?y-61:-45+4*Mathf.Sin(clock*3),122,107);
-        Set(water,2500,-240,310,237+3*Mathf.Sin(clock*3));
-        phase=(phase+dt*60*speed)%36;
-        bool flying=s[9]>0&&!riding, rest=!flying&&speed<.08f;
-        bunny.sprite=rest?idle:frames[flying?Mathf.Clamp(17-(int)(s[6]/180),12,22):(int)phase];
-        float squash=s[7]>0?.11f*Mathf.Sin((float)s[7]*42):.1f*Mathf.Sin((float)s[8]*23)*((float)s[8]/.27f);
-        float size=rest?255:287, w=size*(1+squash),h=size*(1-squash)+(rest?4*Mathf.Sin(clock*3):0);
-        bunny.flipX=s[2]<0;
-        Set(bunny,x,y-h*.04f,w,h);
-        eyes.enabled=rest&&clock%3.8f>3.69f;
-        eyes.flipX=bunny.flipX;
-        Set(eyes,x+(float)s[2]*w*.1904f,y+h*.624f,w*.15f,h*.152f);
-        int state=s[4]>0?3:(int)s[14];
-        if(state!=status||count!=score){
-            status=state;count=score;
+        tex.SetPixels32(pixels);
+        tex.Apply(false,true);
+        return Cut(tex,0,0,n,n);
+    }
+
+    void Start()
+    {
+        Application.targetFrameRate = 60;
+        view = gameObject.AddComponent<Camera>();
+        view.orthographic = true;
+        view.clearFlags = CameraClearFlags.SolidColor;
+        view.backgroundColor = new Color(.32f,.42f,.08f);
+        gameObject.AddComponent<AudioListener>();
+        music = gameObject.AddComponent<AudioSource>();
+        music.clip = Resources.Load<AudioClip>("meadow");
+        music.volume = .35f;
+        music.loop = true;
+        level.Configure(HeartLayout, LogLayout, Finish, true, 1);
+
+        var brush = Brush();
+        BuildMeadow(brush);
+        var atlas = Resources.Load<Texture2D>("stride");
+        for (int i = 0; i < stride.Length; i++)
+            stride[i] = Cut(atlas, i%6*512, (5-i/6)*512, 512, 512);
+
+        resting = Load("idle");
+        shadow = Place(brush,6,0,0,1,1);
+        bunny = Place(resting,10,225,0,250,250);
+        eyes = Place(Load("blink"),11,0,0,38,39);
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            sparks[i].sprite = Place(brush,12,0,0,1,1);
+            sparks[i].sprite.enabled = false;
+        }
+        Tick(0,8);
+    }
+
+    // Reuse a single panoramic texture at two depths. Mirrored ends line up at the seams.
+    static Transform Ridge(Sprite sprite, int layer, float width, float baseline, Color tint)
+    {
+        var group = new GameObject("Ridge").transform;
+        for (int i = -1; i < 3; i++)
+        {
+            var r = Place(sprite,layer,(i+.5f)*width,baseline,width+1,width/6);
+            r.flipX = (i&1) != 0;
+            r.color = tint;
+            r.transform.SetParent(group,false);
+        }
+        return group;
+    }
+
+    void BuildMeadow(Sprite brush)
+    {
+        sky = Place(Load("sky"),0,800,-230,1600,900);
+        var hills = Load("hills");
+        farHills = Ridge(hills,1,3850,3,new Color(.72f,.96f,1,.49f));
+        nearHills = Ridge(hills,2,3050,-72,Color.white);
+        for (int i = 0; i < pollen.Length; i++)
+            pollen[i] = Place(brush,3,0,0,1,1);
+
+        var grass = Load("grass");
+        for (int i = -1; i < 3; i++)
+        {
+            float left = i < 0 ? 2350-2600 : 2650+i*2600;
+            Place(grass,5,left+1300,-235,2601,285).flipX = i == 1;
+        }
+        var flagTexture = Resources.Load<Texture2D>("flag");
+        var daisy = Cut(flagTexture,14,12,166,81);
+        for (int i = 0; i < 17; i++)
+        {
+            float x = 56 + 437*i + 70*Mathf.Sin(3.5f*i);
+            if (x > 2270 && x < 2720) continue;
+            float size = 98 + 36*Mathf.Sin(5*i);
+            var bloom = Place(daisy,4,x,9,size,.49f*size);
+            bloom.flipX = (i&1) == 1;
+            if (i%3 == 0) Place(daisy,4,x+.65f*size,9,.61f*size,.30f*size);
+        }
+        water = Place(Load("water"),4,2500,-249,340,251);
+        duck = Place(Load("duck"),7,2500,-45,122,107);
+        mushroom = Place(Load("mushroom"),7,2250,-7,171,119);
+        var log = Load("log");
+        for (int i = 0; i < logs.Length; i++)
+            logs[i] = Place(log,7,(float)LogLayout[i][0],-12,186,100);
+        flag = Place(Cut(flagTexture,0,0,460,530),7,Finish+116,-16,291,335);
+
+        var heart = Load("heart");
+        for (int i = 0; i < hearts.Length; i++)
+            hearts[i] = Place(heart,8,(float)HeartLayout[i][0],0,81,81);
+    }
+
+    void Update()
+    {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            ForestStatus(count,status);
+        int input = ForestInput();
+#else
+        int input = (Input.GetKey(KeyCode.LeftArrow)?1:0) | (Input.GetKey(KeyCode.RightArrow)?2:0)
+            | (Input.GetKey(KeyCode.Space)?4:0) | (Input.GetKeyDown(KeyCode.R)?8:0);
 #endif
+        if ((input&16) != 0)
+        {
+            if (music.isPlaying) music.Pause();
+            previous = input;
+            return;
+        }
+        if (!music.isPlaying)
+        {
+            music.UnPause();
+            if (!music.isPlaying) music.Play();
+        }
+        if (lastStatus != 3 || (input&8) != 0) Tick(Mathf.Min(Time.deltaTime,.1f),input);
+        previous = input;
+    }
+
+    void Tick(float dt, int input)
+    {
+        bool reset = (input&8) != 0;
+        if (reset)
+        {
+            clock = phase = lean = celebration = pan = lift = look = 0;
+            duckX = 2500;
+            mask = 0;
+            airborne = false;
+            for (int i = 0; i < sparks.Length; i++) sparks[i].sprite.enabled = false;
+        }
+        clock += dt;
+        bool held = (input&4) != 0;
+        int direction = ((input>>1)&1) - (input&1);
+        bool celebrating = celebration > 0;
+        level.Advance(dt,celebrating ? 0 : direction, !celebrating && held && (previous&4)==0,
+            reset, !celebrating && held, state);
+
+        float x = (float)state[0], y = (float)state[1];
+        float velocity = (float)state[5];
+        if (state[4] > 0 || celebrating)
+        {
+            if (!celebrating) Burst(Finish+47,254,21,true);
+            celebration += dt;
+        }
+        Follow(x,y,velocity,dt,reset);
+        DrawProps(x,y,dt);
+        DrawSkippy(x,y,velocity,dt);
+        int score = DrawHearts();
+        AnimateSparks(dt);
+
+        int status = celebration >= Celebration ? 3 : (int)state[14];
+        if (status != lastStatus || mask != (int)state[3])
+        {
+            lastStatus = status;
+            mask = (int)state[3];
+#if UNITY_WEBGL && !UNITY_EDITOR
+            ForestStatus(score,status);
+#endif
+        }
+    }
+
+    void Follow(float x, float y, float vx, float dt, bool snap)
+    {
+        // Keep the horizon stable on small hops and expose the landing area on long leaps.
+        float radius = Mathf.Clamp(720 / view.aspect,415,456);
+        float half = radius*view.aspect;
+        view.orthographicSize = radius;
+        float intent = state[10] == 0 ? Mathf.Clamp(vx/260,-1,1) : (float)state[2];
+        look = Mathf.Lerp(look,intent,1-Mathf.Exp(-3.8f*dt));
+        float targetX = Mathf.Clamp(x+half*.27f*look,half-120,Mathf.Max(half-120,Finish+half*.04f));
+        float targetY = radius-221 + .34f*Mathf.Max(0,y-131);
+        cameraX = snap ? targetX : Mathf.SmoothDamp(cameraX,targetX,ref pan,.22f,1000,dt);
+        cameraY = snap ? targetY : Mathf.SmoothDamp(cameraY,targetY,ref lift,.33f,420,dt);
+        view.transform.position = new Vector3(cameraX,cameraY,-10);
+        Set(sky,cameraX,cameraY-radius,half*2+2,2*radius+2);
+        farHills.position = new Vector3(.90f*cameraX-1450,0,0);
+        nearHills.position = new Vector3(.66f*cameraX-300,0,0);
+        for (int i = 0; i < pollen.Length; i++)
+        {
+            float u = clock*.84f + i*2.39f;
+            float px = Mathf.Repeat(i*278.1f + 12*clock - cameraX*.56f,2*half+60);
+            float py = 63 + Mathf.Repeat(i*157f,397) + 28*Mathf.Sin(u);
+            float size = 9+4*Mathf.Cos(u);
+            Set(pollen[i],cameraX-half-30+px,py,size,size);
+            pollen[i].color = new Color(1,1,.77f,.56f+.30f*Mathf.Cos(2*u));
+        }
+    }
+
+    void DrawProps(float x, float y, float dt)
+    {
+        for (int i = 0; i < logs.Length; i++)
+            Set(logs[i],(float)LogLayout[i][0],-13,186,((float)state[15+i]+13)*1.46f);
+
+        float t = (float)state[11];
+        float release = Mathf.Max(0,t-.36f);
+        float compression = state[10] == 1
+            ? Mathf.SmoothStep(0,1,(t-.21f)/.15f)*Mathf.Exp(-8*release)*Mathf.Cos(24*release)
+            : 0;
+        float pulse = state[14]==1 ? 4*Mathf.Sin(clock*7) : 1.6f*Mathf.Sin(clock*3);
+        Set(mushroom,2250,-7,171+25*compression,119-49*compression+pulse);
+        bool riding = state[10]==2;
+        float bob = Mathf.Sin(3*clock);
+        float duckTarget = state[14]==2 ? (x<2500 ? 2395 : 2605) : 2500+18*Mathf.Sin(clock*1.6f);
+        duckX = riding ? Mathf.Clamp(x,2385,2615) : Mathf.Lerp(duckX,duckTarget,1-Mathf.Exp(-5*dt));
+        duck.flipX = riding ? state[2]<0 : x>2500;
+        float bobHeight = riding && x >= 2385 && x <= 2615 ? y-63 : -54+5*bob;
+        Set(duck,duckX,bobHeight,122,107);
+        duck.transform.rotation = Quaternion.Euler(0,0,3*bob);
+        Set(water,2500,-249,340,251+3*bob);
+        flag.transform.rotation = Quaternion.Euler(0,0,1.3f*Mathf.Sin(clock*2.7f));
+    }
+
+    void DrawSkippy(float x, float y, float vx, float dt)
+    {
+        float speed = Mathf.Clamp01(Mathf.Abs(vx)/260);
+        float vy = (float)state[6];
+        float facing = (float)state[2];
+        bool riding = state[10]==2;
+        bool onDuck = riding && x >= 2385 && x <= 2615;
+        bool flying = state[9]!=0 && !onDuck;
+        bool restingNow = !flying && speed < .06f;
+        if (airborne && !flying && !riding) Burst(x,y+5,6,false);
+        airborne = flying;
+        if (restingNow) phase = 27;
+        else if (!flying) phase = Mathf.Repeat(phase+dt*56*speed,36);
+
+        float ground = 0;
+        for (int i = 0; i < logs.Length; i++)
+            if (Mathf.Abs(x-(float)LogLayout[i][0])<82) ground = (float)state[15+i];
+        float proximity = 1-Mathf.Clamp01((y-ground)/320);
+        Set(shadow,x,ground-14,108+68*proximity,29);
+        shadow.color = new Color(.18f,.09f,.18f,riding ? 0 : .12f+.40f*proximity);
+
+        int jumpPose = Mathf.Clamp(Mathf.RoundToInt(17-vy/145),11,23);
+        bunny.sprite = restingNow ? resting : stride[flying ? jumpPose : (int)phase];
+        float prep = Mathf.Clamp01((float)state[7]/.075f);
+        float touchdown = Mathf.Clamp01((float)state[8]/.27f);
+        float squash = .12f*Mathf.Sin(Mathf.PI*prep) + .13f*touchdown*Mathf.Sin(7*(1-touchdown));
+        if (flying) squash -= .06f*Mathf.Clamp01(Mathf.Abs(vy)/650);
+        float breath = restingNow ? .013f*Mathf.Sin(clock*3.2f) : 0;
+        float tilt = -facing*(flying ? Mathf.Clamp(-vy*.009f,-6,7) : speed*3.5f);
+        lean = Mathf.Lerp(lean,tilt,1-Mathf.Exp(-12*dt));
+        float size = restingNow ? 246 : 282;
+        float w = size*(1+squash-.5f*breath), h = size*(1-squash+breath);
+        if (celebration > 0 && !flying)
+            y += 66*Mathf.Sin(Mathf.PI*Mathf.Clamp01((celebration-.17f)/.54f));
+        float foot = restingNow ? .041f : .111f;
+        bunny.flipX = facing<0;
+        bunny.transform.rotation = Quaternion.Euler(0,0,lean);
+        Set(bunny,x,y-foot*h,w,h);
+
+        eyes.enabled = restingNow && clock%4.6f > 4.47f;
+        if (eyes.enabled)
+        {
+            eyes.flipX = bunny.flipX;
+            Vector3 offset = bunny.transform.rotation * new Vector3(facing*w*.1904f,h*.664f,0);
+            Set(eyes,x+offset.x,y-foot*h+offset.y,w*.15f,h*.152f);
+            eyes.transform.rotation = bunny.transform.rotation;
+        }
+    }
+
+    int DrawHearts()
+    {
+        int count = 0;
+        for (int i = 0; i < hearts.Length; i++)
+        {
+            int bit = 1<<i;
+            bool taken = ((int)state[3]&bit) != 0;
+            float x = (float)HeartLayout[i][0], y = (float)HeartLayout[i][1];
+            if (taken && (mask&bit)==0) Burst(x,y,10,true);
+            hearts[i].enabled = !taken;
+            if (taken) { count++; continue; }
+            float pulse = Mathf.Sin(3*clock+i);
+            float size = 85 + 4*pulse;
+            Set(hearts[i],x,y-.5f*size+8*pulse,size,size);
+            hearts[i].transform.rotation = Quaternion.Euler(0,0,5*pulse);
+        }
+        return count;
+    }
+
+    void Burst(float x, float y, int count, bool bright)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            ref Spark p = ref sparks[nextSpark];
+            nextSpark = (nextSpark+1)%sparks.Length;
+            float angle = 2*Mathf.PI*i/count;
+            p.age = 0;
+            p.duration = bright ? .62f : .28f;
+            p.x = x;
+            p.y = y;
+            p.vx = Mathf.Cos(angle)*(bright ? 176 : 235);
+            p.vy = bright ? 108+Mathf.Sin(angle)*172 : 52+Mathf.Abs(Mathf.Sin(angle))*56;
+            p.size = bright ? 24 + i%3*8 : 33;
+            p.sprite.enabled = true;
+            p.sprite.color = bright ? (i%2==0 ? new Color(1,.41f,.59f) : new Color(1,1,.67f))
+                : new Color(1,.95f,.71f,.55f);
+        }
+    }
+
+    void AnimateSparks(float dt)
+    {
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            ref Spark p = ref sparks[i];
+            if (!p.sprite.enabled) continue;
+            p.age += dt;
+            if (p.age >= p.duration) { p.sprite.enabled = false; continue; }
+            float size = p.size*(1-p.age/p.duration);
+            float y = p.y + p.age*(p.vy-192*p.age);
+            Set(p.sprite,p.x+p.vx*p.age,y-size*.5f,size,size);
         }
     }
 }

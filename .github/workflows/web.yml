@@ -68,6 +68,32 @@ jobs:
           cp -r "$root"/* Web/
           find Web -name '*DoNotShip*' -prune -exec rm -rf {} +
           ! find Web -type l | grep .
+      - name: Keep the original prototype available for comparison
+        env:
+          AUTH: ${{ secrets.UNITY_BUILD_BASIC }}
+          BASE: https://build-automation.services.api.unity.com/v2/orgs/5774196169573/projects/c0017fd3-a3d9-4686-b3a1-ccdf05a2d8ba/buildtargets/fnisskogen-webgl/builds
+        run: |
+          set -euo pipefail
+          # Let the nested app handle its own navigation and offline cache.
+          sed -i "s@if(e.request.method==='GET')@if(new URL(e.request.url).href.startsWith(self.registration.scope+'original/'))return;if(e.request.method==='GET')@" Web/sw.js
+          auth() { curl -fsS --max-time 90 -H "Authorization: Basic $AUTH" "$@"; }
+          if ! auth "$BASE/2" > original.json || ! url=$(jq -er '.links.download_primary.href // .links.download.href' original.json); then
+            echo '::warning::Unity build 2 is no longer available for comparison.'
+            exit 0
+          fi
+          if [[ $url == "$BASE/2/"* ]]; then
+            auth -L --proto '=https' "$url" -o original.zip
+          else
+            curl -fsSL --proto '=https' "$url" -o original.zip
+          fi
+          unzip -q original.zip -d previous
+          dir=$(dirname "$(find previous -name manifest.webmanifest -print -quit)")
+          test -s "$dir/index.html"
+          sed -i 's/fniss-/original-fniss-/g' "$dir/sw.js"
+          node --check Web/sw.js
+          node --check "$dir/sw.js"
+          mkdir Web/original
+          cp -r "$dir"/Build "$dir"/index.html "$dir"/sw.js "$dir"/manifest.webmanifest "$dir"/icon-*.png Web/original/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: Web
