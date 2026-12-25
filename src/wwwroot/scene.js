@@ -209,42 +209,122 @@ export async function start(root, game) {
   let storageOK=true;
   function persist(){try{localStorage.setItem(profileKey,JSON.stringify(save))}catch{storageOK=false}}
   const src=n=>assets[n]||n+'.webp';
-  let audioCtx,sample,musicGain;
+  // One music element keeps the playhead through pauses and changes in pace.
+  let audioCtx,musicGain,tone,creekGain,brook,playing=false;
+  const clips={},voices=new Set();
+  let victoryTime=0,strideBeat=-1,lastPickup=-10,chime=0,won=false;
   const themes=['meadow','candy','bubble','pillow','moon'];
   const bosses=['hiccup','pudding','octopus','snore','muffel'];
   function themeFor(plan){return plan.bonus?"kittens.mp3":(plan.boss?bosses:themes)[plan.world]+'.mp3'}
   const music=new Audio();
   music.loop=true;music.preload='metadata';
+  async function loadClip(name,url){
+   try{
+    const response=await fetch(url);
+    if(!response.ok)return;
+    const buffer=await audioCtx.decodeAudioData(await response.arrayBuffer());
+    if(audioCtx.state!=='closed')clips[name]=buffer;
+   }catch{ /* A missing effect should never interrupt a game. */ }
+  }
+  // Schedule ramps only on a change, not on every rendered frame.
+  const targets=new Map();
+  function fade(param,value,seconds){
+   if(targets.get(param)===value)return;
+   targets.set(param,value);
+   param.setTargetAtTime(value,audioCtx.currentTime,seconds);
+  }
+  function stopSound(){
+   targets.clear();
+   playing=false;music.pause();
+   if(!audioCtx)return;
+   for(const node of voices)node.stop();
+   voices.clear();
+   brook?.stop();brook=null;
+   creekGain.gain.cancelScheduledValues(audioCtx.currentTime);
+   creekGain.gain.value=0;
+   strideBeat=-1;
+  }
   function soundtrack(){
    if(!audioCtx)return;
-   if(!save.sound||mode!=='play'||document.hidden||hold){music.pause();return}
-   if(music.paused){
-    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
-    musicGain.gain.setValueAtTime(0,audioCtx.currentTime);
-    musicGain.gain.linearRampToValueAtTime(.32,audioCtx.currentTime+.55);
-    music.play().catch(()=>{});
-   }
+   if(!save.sound||mode!=='play'||document.hidden||hold){stopSound();return}
+   if(playing&&!music.paused)return;
+   playing=true;
+   const at=audioCtx.currentTime;
+   musicGain.gain.cancelScheduledValues(at);
+   musicGain.gain.setValueAtTime(0,at);
+   musicGain.gain.setTargetAtTime(.22,at,.16);
+   music.play().catch(()=>{});
   }
   function unlock(){
    if(!save.sound||!window.AudioContext)return;
    if(!audioCtx){
     audioCtx=new AudioContext();
-    musicGain=audioCtx.createGain();
-    audioCtx.createMediaElementSource(music).connect(musicGain).connect(audioCtx.destination);
-    fetch(assets.sfx||'sounds.mp3').then(r=>r.arrayBuffer()).then(b=>audioCtx.decodeAudioData(b)).then(s=>sample=s).catch(()=>{});
+    musicGain=audioCtx.createGain();musicGain.gain.value=0;
+    tone=audioCtx.createBiquadFilter();tone.type='lowpass';tone.Q.value=-3;
+    tone.frequency.value=3100;
+    audioCtx.createMediaElementSource(music).connect(tone).connect(musicGain).connect(audioCtx.destination);
+    creekGain=audioCtx.createGain();creekGain.gain.value=0;creekGain.connect(audioCtx.destination);
+    loadClip('sounds',assets.sfx||'sounds.mp3');
+    for(const name of ['paw','brook','fanfare','heart-tone'])loadClip(name,name+'.mp3');
    }
    if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
    soundtrack();
   }
-  function fx(ping=false){
-   if(!sample||!save.sound)return;
+  function trackVoice(node){
+   voices.add(node);
+   node.onended=()=>voices.delete(node);
+  }
+  function playClip(name,volume,rate=1,offset=0,length){
+   if(!playing||!clips[name])return;
    const node=audioCtx.createBufferSource(),gain=audioCtx.createGain();
-   gain.gain.value=.32;node.buffer=sample;node.connect(gain);gain.connect(audioCtx.destination);
-   node.start(0,ping?1.02:0,ping?.53:.36);
+   gain.gain.value=volume;node.buffer=clips[name];node.playbackRate.value=rate;
+   node.connect(gain).connect(audioCtx.destination);
+   trackVoice(node);
+   node.start(0,offset,length??node.buffer.duration);
+  }
+  function fx(ping=false){
+   playClip('sounds',ping?1.12:.9,1,ping?1.02:0,ping?.53:.36);
+  }
+  function pickup(star){
+   // Repitch the existing pickup sparkle. A gap starts a fresh phrase.
+   chime=now-lastPickup>2.7?0:(chime+1)%5;
+   lastPickup=now;
+   playClip('heart-tone',star?.39:.30,2**((star?12:[0,2,4,7,9][chime])/12));
+  }
+  function foot(wood,strength){
+   const rate=(wood?1.18:.68)*(strideBeat===0?1:.92);
+   playClip('paw',strength*(wood?.13:.079),rate);
+  }
+  function mix(dt,x,y,vx,air,ride,landed,impact,run){
+   if(!playing||!dt)return;
+   const pace=Math.min(1,Math.abs(vx)/260);
+   const moving=Math.max(air?.76:0,pace);
+   const finish=celebration>0;
+   if(finish&&!won)playClip('fanfare',.49);
+   victoryTime=finish?victoryTime+dt:0;
+   won=finish;
+   const water=plan.stream?smooth(1-Math.max(0,Math.abs(x-2500)-200)/650):0;
+   const bed=finish?(victoryTime<.95?.095:.21):plan.boss?.31:.195+.122*moving-.018*water;
+   fade(musicGain.gain,bed,finish?(victoryTime<.95?.04:.36):moving?.19:.68);
+   fade(tone.frequency,plan.boss?16000:2850+13200*moving,.35);
+   if(water>0&&clips.brook&&!brook){
+    brook=audioCtx.createBufferSource();brook.buffer=clips.brook;brook.loop=true;
+    brook.connect(creekGain);brook.start();
+   }
+   if(brook){
+    fade(creekGain.gain,.205*water,.17);
+    if(!water&&creekGain.gain.value<.001){brook.stop();brook=null}
+   }
+   const wood=y>0;
+   if(landed&&!ride&&!finish)foot(wood,1.3+impact);
+   // Contact phases of the 36-frame gallop. No extra clock or timer.
+   const beat=air||ride||pace<.25||finish?-1:Math.floor(run/.3)%2;
+   if(beat>=0&&strideBeat>=0&&beat!==strideBeat&&!landed)foot(wood,pace);
+   strideBeat=beat;
   }
   // A short, nasal rubber-duck squeak. Only the start of a ride calls this.
   function quack(){
-   if(!save.sound||!audioCtx||document.hidden)return;
+   if(!playing)return;
    const start=audioCtx.currentTime;
    const reed=audioCtx.createOscillator(),beak=audioCtx.createBiquadFilter(),volume=audioCtx.createGain();
    reed.type='sawtooth';
@@ -259,7 +339,7 @@ export async function start(root, game) {
    volume.gain.exponentialRampToValueAtTime(.095,start+.16);
    volume.gain.linearRampToValueAtTime(0,start+.225);
    reed.connect(beak).connect(volume).connect(audioCtx.destination);
-   reed.start(start);reed.stop(start+.23);
+   trackVoice(reed);reed.start(start);reed.stop(start+.23);
   }
   let arenaTime=0,level=save.at,plan,hearts=[],tally=0,starMask=0,bossHits=0,cool=0,levelTime=0,celebration=0,oldVy=0,oldRide=0;
   let chapter=0,captionUntil=0,bubblePopped=false,hugFrom=0;
@@ -298,8 +378,9 @@ export async function start(root, game) {
    for(const s of partyHearts)s.visible=false;
    chapter=captionUntil=0;bubblePopped=false;
    friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[19]);
+   stopSound();won=false;lastPickup=-10;
    const track=themeFor(plan);
-   if(music.getAttribute('src')!==track){music.pause();music.src=track}
+   if(music.getAttribute('src')!==track){music.src=track}
    if(!plan.bonus){save.at=n;persist()}
    game.invokeMethod('Configure',plan.items,plan.obstacles,plan.goal,plan.stream,plan.gravity);
    arenaTime=0;bannerDone=false;reset=true;run=28/60;tally=starMask=bossHits=levelTime=celebration=previous=oldVy=oldRide=0;
@@ -930,7 +1011,7 @@ export async function start(root, game) {
   on(pauseButton,'pointerdown',e=>{
    if(mode!=='play'||hold||e.button!==0)return;
    pauseButton.setPointerCapture(e.pointerId);
-   clear();music.pause();pauseButton.classList.add('holding');
+   clear();stopSound();pauseButton.classList.add('holding');
    hold={id:e.pointerId,timer:setTimeout(()=>change('parents'),3000)};
   });
   on(pauseButton,'pointerup',e=>{
@@ -1083,7 +1164,7 @@ export async function start(root, game) {
    prevJump=padJump;prevStart=down(9);prevBack=down(1);navHeld=direction;
    heldJump=held.has('jump');
    if(start&&!hold){
-    clear();music.pause();pauseButton.classList.add('holding');
+    clear();stopSound();pauseButton.classList.add('holding');
     hold={id:'pad',since:nowMs,index:pad.index};
    }
    if(hold?.id==='pad'){
@@ -1194,7 +1275,7 @@ export async function start(root, game) {
      const hit=star?Math.abs(x-hx)<105&&Math.abs(y+120-hy)<(plan.bonus?134:104):mask&(1<<i);
      if(h.hit===null&&hit){
        h.hit=now;if(star)starMask|=1<<j;else tally++;
-       fx(true);burst(hx,hy);hud();
+       pickup(star);burst(hx,hy);hud();
      }
      const a=h.hit===null?0:Math.min(1,(now-h.hit)*3);
      const pull=smooth(1-Math.hypot(x-hx,y+115-hy)/175)*.35;
@@ -1299,13 +1380,14 @@ export async function start(root, game) {
      }
      if(flat&&inFlight)flight.rotation+=face*.045*spin*Math.sin(now*30);
     }
-    if(win&&!plan.boss&&!celebration&&mode==='play'){celebration=1.35;burst(x,260,55);fx(true)}
+    if(win&&!plan.boss&&!celebration&&mode==='play'){celebration=1.35;burst(x,260,55)}
+    mix(dt,x,y,vx,air,ride,landed,impact,run);
     drawForest(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting,level===3&&celebration>0);
     app.render();
    }
    raf=requestAnimationFrame(tick);
   }
-  dispose=()=>{cancelHold();music.pause();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
+  dispose=()=>{cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
   select(level);change('title');
   loading.hidden=true;loading.style.display='none';tick(0);
  }catch(e){loading.textContent='Kunde inte starta spelet. '+e.message;console.error(e)}
