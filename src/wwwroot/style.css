@@ -205,3 +205,121 @@ main.forest #banner {
   outline-offset: -4px;
   box-shadow: 0 2px 6px #60381040;
 }
+
+/* A storybook cover. Keep the door and Skippy visible beside the title. */
+#message.title>div {
+  display:flex; flex-direction:column; align-items:center;
+  justify-self:start; align-self:center; margin:0 0 3vh 4vw;
+  width:min(48vw,79vh); max-width:none; min-width:0;
+  background:none; box-shadow:none; border:none; outline:none;
+  padding:10px; overflow:visible;
+}
+#message.title h1 {order:-1; width:100%; margin:0; transform:rotate(-4deg)}
+#message.title h1 svg {display:block;width:100%;filter:drop-shadow(0 5px 4px #62331552)}
+#message.title #strap {
+  color:#fff3cb; background:#994229; padding:.32em 1.2em;
+  font:bold clamp(12px,3.2vh,29px)/1.2 Georgia,serif;
+  letter-spacing:.02em; border-radius:1em; margin:-2vh 0 4vh;
+  box-shadow:0 3px #642e20; transform:rotate(-3deg);
+}
+#message.title #resume {
+  height:clamp(54px,14vh,108px);width:min(27vw,29vh);
+  min-width:0; min-height:0; margin:0; position:relative;
+  background:linear-gradient(#ff7785,#dc2757); border:4px solid #fff3cc;
+  box-shadow:0 6px #962139,0 11px 15px #59251966;
+}
+#message.title #resume::after {transform:scale(1.3); margin-left:6px}
+#message.title #options {
+  order:1; display:flex; flex-wrap:nowrap; margin:5vh 0 0;
+  gap:clamp(9px,2.4vh,24px); width:100%;
+}
+#message.title #options button:is(.toMap,.toHome,.dollChoice) {
+  display:grid;place-items:center;gap:0;grid-template-rows:minmax(0,1fr) auto;
+  width:30%;height:clamp(64px,17vh,140px);padding:5px 0 7px;
+  border-radius:32%;font-size:clamp(10px,min(1.23vw,2.25vh),19px);
+  box-shadow:0 5px #7f4426,0 9px 10px #52240955;
+}
+#message.title #options button img {width:83%;height:100%;min-height:0;object-fit:contain}
+#message.title .dollChoice span {max-width:95%;line-height:1}
+#message:is(.pause,.map,.home,.closet,.win,.final)>div {
+  background:repeating-linear-gradient(45deg,#c6812410 0 1px,transparent 1px 4px),#fff6d8;
+  box-shadow:0 12px #9f6039,0 20px 34px #4f290d55;
+}
+#message:is(.pause,.map,.home,.closet,.win,.final) h1 {
+  font-family:Georgia,serif;color:#45622c;text-shadow:0 2px white;
+}
+#message:is(.title,.pause,.map,.home,.closet,.win,.final) button {position:relative}
+#message:is(.title,.pause,.map,.home,.closet,.win,.final) button::before {
+  content:"";position:absolute;inset:3px;border:1.5px dashed #67321055;
+  border-radius:inherit;pointer-events:none;
+}
+#message.title #resume::before {border-color:#ffefbd}
+#message.map #options button {height:clamp(46px,12vh,94px);width:min(12vw,12vh);padding:0;font-size:clamp(20px,4vh,34px)}
+#message.map #options button[title]:enabled {background:#d6ec9e}
+#message.map #options button[title]:disabled {opacity:.72;background:#e1cba9}
+#message.map #options button img {max-height:70%;object-fit:contain}
+#message.title #options button:focus-visible,#message.title #resume:focus-visible,
+main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference) {
+  #message.title h1 svg {animation:coverIn .65s ease-out both}
+  #message.title .love {transform-origin:176px 20px;animation:heartIn .85s ease-out both}
+  #message:is(.pause,.map,.home,.closet,.win,.final)>div {animation:openBook .23s ease-out}
+}
+@keyframes coverIn {
+  from {opacity:0;transform:translateY(-18%) rotate(-5deg) scale(.85)}
+  60% {opacity:1;transform:translateY(3%) scale(1.03,.96)}
+}
+@keyframes heartIn {
+  0%,35% {transform:translate(40px,70px) scale(0)}
+  75% {transform:translateY(-3px) scale(1.25)}
+}
+@keyframes openBook {from {transform:translateY(9px) scale(.96)}}
+#message.map {background-position:center bottom,center;background-size:cover,cover}
+#message.map>div {padding:clamp(16px,5vh,48px)}
+#message.map #options {
+  gap:clamp(5px,1.6vw,32px);margin:4vh 0 5vh;
+  background:repeating-linear-gradient(90deg,#bd884e 0 6px,transparent 6px 12px) center/90% 3px no-repeat;
+}
+#message.map #options button {font-family:Georgia,serif;height:min(12vw,14vh);width:min(12vw,14vh)}
+#message.map #options button[title] {transform:translateY(-1.3vh)}
+#message.map #options button[title]:nth-child(odd) {transform:translateY(1.3vh)}
+#message.map #options button[title]:disabled {opacity:1;color:#765631;filter:grayscale(.45)}
+#message.map #options button[title] img {width:75%;height:90%}
+#message.map #options button[data-stars]::after {position:absolute;top:102%;font-size:clamp(10px,2vh,18px)}
+#message.home #options button:has(img) {width:min(6.6vw,10vh);padding:4px;height:min(6.6vw,10vh)}
+#message.home #options img {width:85%;height:85%;object-fit:contain}
+#message.home #options p {font-size:clamp(12px,2.3vh,19px)}
+@media(max-height:460px){
+ #message.title #resume::after {transform:scale(.85)}
+ #message.title #options button:is(.toMap,.toHome,.dollChoice){height:21vh}
+ #message.home #options button:has(img){min-width:0}
+}
+
+#greeting {display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+.passage {
+  position:absolute; inset:0; pointer-events:none; z-index:4;
+  background:center/cover no-repeat;
+  /* Door centre in the 16:9 illustration, corrected for horizontal cropping. */
+  transform-origin:calc(50% - max(13vw,23.11vh)) 50%;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #message.title #greeting {display:block}
+  #greeting .lids {transform-origin:1125px 353px;animation:wink 5.7s 1s infinite both}
+  #greeting .helloPaw {transform-origin:1012px 410px;animation:wave 2.1s 1.15s both}
+  #greeting .speck {animation:mote 6s ease-in-out infinite}
+}
+@keyframes wink {
+  0%,3.6%,100% {transform:scaleY(0)}
+  1.2%,2.4% {transform:scaleY(1)}
+}
+@keyframes wave {
+  0%,100% {transform:rotate(-51deg) scale(.25);opacity:0}
+  13%,88% {opacity:1}
+  23%,55% {transform:rotate(-12deg)}
+  39%,71% {transform:rotate(10deg)}
+}
+@keyframes mote {
+  0%,100% {opacity:0}
+  45% {opacity:.85}
+  100% {transform:translate(30px,-73px)}
+}

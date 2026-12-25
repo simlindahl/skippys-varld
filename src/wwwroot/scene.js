@@ -867,6 +867,60 @@ export async function start(root, game) {
    if(e.cancelable)e.preventDefault();
   },{passive:false,signal:events.signal});
   const message=$('#message');
+  // Match the cover crop exactly, including on ultrawide phones.
+  const greeting=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  greeting.setAttribute('viewBox','0 0 1440 810');
+  greeting.setAttribute('preserveAspectRatio','xMidYMid slice');
+  greeting.setAttribute('aria-hidden','true');
+  greeting.id='greeting';
+  greeting.innerHTML=`
+   <defs>
+    <pattern id="nap" width="1" height="1" patternUnits="objectBoundingBox" preserveAspectRatio="none" viewBox="1107 281 48 32">
+     <image href="${src('home')}" width="1440" height="810"/>
+    </pattern>
+    <linearGradient id="fur" x2=".85" y2=".6">
+     <stop stop-color="#fffab4"/><stop offset=".45" stop-color="#cbdf66"/><stop offset="1" stop-color="#789337"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fffde1"/><stop offset="1" stop-color="#ffdf81" stop-opacity="0"/></radialGradient>
+   </defs>
+   <g class="lids" fill="url(#fur)">
+    <path id="closedEyes" d="M1056 351Q1068 301 1092 310L1084 353Q1064 354 1056 351 M1124 369Q1136 309 1174 330Q1198 343 1181 380Q1153 378 1124 369"/>
+    <use href="#closedEyes" fill="url(#nap)" opacity=".36"/>
+    <path d="M1062 340Q1068 351 1083 340 M1134 357Q1150 374 1177 353" stroke="#48311b" stroke-width="6" stroke-linecap="round" fill="none"/>
+   </g>
+   <g class="helloPaw" fill="url(#fur)">
+    <path id="arm" d="M1045 427Q1005 402 974 407C964 398 944 372 951 345Q959 324 974 330Q987 314 1002 330Q1024 328 1027 356Q1028 377 1048 408Z"/>
+    <g fill="#f5898a">
+     <ellipse cx="966" cy="353" rx="8" ry="11"/><ellipse cx="986" cy="343" rx="8" ry="11"/><ellipse cx="1007" cy="351" rx="8" ry="11"/>
+     <path d="M992 399C950 373 977 352 990 370C1009 346 1030 379 992 399"/>
+    </g>
+    <use href="#arm" opacity=".23" fill="url(#nap)"/>
+   </g>
+   ${Array.from({length:16},(_,i)=>`<circle class="speck" fill="url(#glow)" cx="${380+i*73%316}" cy="${156+i*107%420}" r="${4+i%6}" style="animation-delay:-${i*.71}s"/>`).join('')}`;
+  message.prepend(greeting);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let passage,signature;
+  function enterStory(){
+   if(save.sound){
+    signature??=new Audio('hello.mp3');
+    signature.volume=.32;signature.currentTime=0;
+    signature.play().catch(()=>{});
+   }
+   if(reduce.matches)return;
+   const overlay=document.createElement('aside');
+   overlay.setAttribute('aria-hidden','true');
+   overlay.className='passage';
+   overlay.style.backgroundImage=message.style.backgroundImage;
+   message.after(overlay);
+   passage=overlay;
+   const animation=overlay.animate([
+    {transform:'scale(1)',opacity:1},
+    {transform:'translateX(5%) scale(1.65)',opacity:.95,offset:.46},
+    {transform:'translateX(12%) scale(3.2)',opacity:0}
+   ],{duration:570,easing:'cubic-bezier(.36,0,.49,1)'});
+   animation.onfinish=()=>{overlay.remove();if(passage===overlay)passage=null};
+  }
+
   function clear(){keys.clear();fingers.clear();queued=false;root.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
   const portrait=matchMedia('(orientation: portrait)');
   function rotation(){clear();root.inert=portrait.matches;last=0;if(!portrait.matches)size()}
@@ -887,6 +941,7 @@ export async function start(root, game) {
    change(dest?.mode||'title',true,dest?.index);
   }
   function change(next,returning=false,index=0){
+   if(next!=='play'){passage?.remove();signature?.pause()}
    if(next==='play'||next==='title'||next==='win'||next==='final'||next==='pause')trail.length=0;
    if((next==='pause'||next==='parents')&&mode==='play')index=0;
    if(!returning&&next!==mode&&['map','closet','home','parents'].includes(next)){
@@ -929,22 +984,38 @@ export async function start(root, game) {
     button('Rörelsefysik',()=>{change('play');showLab(true)});
     button('Huvudmeny',()=>change('title'));
    }else if(next==='title'){
-    title.textContent='Skippy';strap.textContent='DET STORA KRAMÄVENTYRET';
+    // One hand-drawn centreline for the plush letters, piping and embroidery.
+    title.innerHTML=`<svg role="img" aria-label="Skippy" viewBox="0 0 405 154" fill="none" stroke-linecap="round" stroke-linejoin="round">
+     <defs><path id="letters" d="M75 36C57 12 9 43 33 63C44 73 79 60 76 85C74 103 41 114 23 99
+      M106 24L108 96M145 48L109 75L148 96M176 47L177 92
+      M207 44L209 128M209 63C221 24 263 46 248 78Q235 102 209 83
+      M279 48L277 131M280 68C294 30 334 53 317 84Q304 105 279 88
+      M346 53Q335 112 379 89M385 58Q380 156 339 126"/></defs>
+     <use href="#letters" stroke="#674020" stroke-width="39" y="5"/>
+     <use href="#letters" stroke="#fff1c8" stroke-width="37"/>
+     <use href="#letters" stroke="#38561f" stroke-width="25" y="3"/>
+     <use href="#letters" stroke="#739436" stroke-width="24"/>
+     <use href="#letters" stroke="#bcd875" stroke-width="2.2" stroke-dasharray="4 6"/>
+     <path class="love" stroke="#fff1c8" stroke-width="5" fill="#ed4968" d="M176 35C134 12 165 -4 176 12C193 -6 215 18 176 35Z"/>
+    </svg>`;
+    strap.textContent='Det stora kramäventyret';
     primary.textContent=save.open?'Fortsätt ▶':'Spela ▶';
-    primary.onclick=()=>play(save.at);
-    const bonus=button('<img alt="" src="kitten.webp"> Kattens dockskåp',()=>play(dollhouse));
+    primary.onclick=()=>{enterStory();play(save.at)};
+    const bonus=button('<img alt="" src="kitten.webp"><span>Kattens dockskåp</span>',()=>play(dollhouse));
     bonus.className='dollChoice';
     shortcuts();
     if(adult)button('Hattar',()=>change('closet'));
    }else if(next==='map'){
+    message.style.backgroundImage=page?'url("'+src('world'+page)+'")':
+      'url("'+src('hills')+'"),url("'+src('f-sky')+'")';
     title.textContent=worlds[page][0];strap.textContent='VÄRLD '+(page+1)+' / 5';
-    button('‹',()=>{page--;change('map')},page===0);
+    button('‹',()=>{page--;change('map')},page===0).setAttribute('aria-label','Föregående värld');
     for(let i=0;i<4;i++){
      const n=page*4+i;
-     const b=button((i===3?'<img alt="Vän" src="'+src('pal'+page)+'">':i+1)+(save.done[n]?' ✓':n>save.open?' ·':''),
-       ()=>play(n),n>save.open);b.title=design(n).name;if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
+     const b=button((i===3?'<img alt="Vän" src="'+src('pal'+page)+'">':i+1)+(save.done[n]?' ✓':''),
+       ()=>play(n),n>save.open);b.title=design(n).name;b.setAttribute('aria-label',b.title);if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
     }
-    button('›',()=>{page++;change('map')},page===4);
+    button('›',()=>{page++;change('map')},page===4).setAttribute('aria-label','Nästa värld');
     primary.textContent='Tillbaka';primary.onclick=back;
    }else if(next==='closet'){
     title.textContent='Hattlådan';
@@ -1387,7 +1458,7 @@ export async function start(root, game) {
    }
    raf=requestAnimationFrame(tick);
   }
-  dispose=()=>{cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
+  dispose=()=>{greeting.remove();passage?.remove();signature?.pause();cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
   select(level);change('title');
   loading.hidden=true;loading.style.display='none';tick(0);
  }catch(e){loading.textContent='Kunde inte starta spelet. '+e.message;console.error(e)}
