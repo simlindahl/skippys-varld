@@ -107,7 +107,7 @@ export function dream(stage,shore,tex,sky,roomRug){
  let age=2,px=0,power=0;
  const wrap=(v,p)=>((v%p)+p)%p;
  return (plan,cam,W,H,floor,x,y,vx,time,dt,landed,impact,reset)=>{
-  const n=plan.bonus?5:plan.world;
+  const n=plan.world;
   carpet.visible=n===5;
   close.visible=back.visible=quilt.visible=n>=3;
   if(n<3)return;
@@ -120,6 +120,7 @@ export function dream(stage,shore,tex,sky,roomRug){
    const left=i*720-wrap(cam,720);
    rug[i].visible=room&&left<W;strips[i].visible=!room&&left<W;
    const s=room?rug[i]:strips[i];
+   s.tint=room?[0xfff7f8,0xc0eaff,0xffdb9c,0xf5c1ff][part]:0xffffff;
    s.texture=set.floor;s.position.set(left+360,floor+149);
    s.width=721;s.height=320;
   }
@@ -137,14 +138,15 @@ export function dream(stage,shore,tex,sky,roomRug){
    s.visible=bx<W+70;
    if(!s.visible)return;
    const sheep=pillow&&part===0&&i%3===1;
-   s.texture=sheep?tex.prop7:set.item;
+   s.texture=sheep?tex.prop7:room&&i%3===1?[tex.prop3,set.item,tex.hat0,tex.heart][part]:set.item;
+   s.tint=room?[0xffffff,0xbedaff,0xffdabd,0xffacd0][part]:0xffffff;
    const speed=pillow?1.2:.62,phase=i*35+time*speed;
    const size=sheep?77:room?58+(i%3)*7:night?39:39+8*(i%3);
    s.scale.set(size/s.texture.width);
-   s.position.set(bx+12*Math.sin(phase),room?65+25*Math.sin(i*13.8)+4*Math.cos(phase):105+67*Math.sin(i*7+part)+19*Math.sin(phase));
+   s.position.set(bx+12*Math.sin(phase),room?65+part*11+25*Math.sin(i*13.8)+4*Math.cos(phase):105+67*Math.sin(i*7+part)+19*Math.sin(phase));
    if(room){
     cord.position.set((s.x+bx)/2,s.y/2);
-    cord.width=3;cord.height=s.y+4;cord.tint=0xffe6ca;
+    cord.width=3;cord.height=s.y+4;cord.tint=[0xffe6ca,0xdedaff,0xffdbdb,0xffce70][part];
     cord.rotation=-Math.atan2(s.x-bx,s.y);
    }
    s.rotation=room?.28*Math.sin(phase):.18*Math.cos(phase);

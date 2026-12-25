@@ -14,7 +14,7 @@ export function sweet(stage,shore,tex,sky){
  let active=0;
  return (plan,cam,W,H,floor,x,y,vx,time,dt,landed,impact,reset)=>{
   const w=plan.world;
-  back.visible=path.visible=front.visible=!plan.bonus&&(w===1||w===2);
+  back.visible=path.visible=front.visible=!plan.room&&(w===1||w===2);
   if(!back.visible){active=0;return}
   if(active!==w||reset){
    active=w;wave.t=2;

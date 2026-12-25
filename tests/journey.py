@@ -1,4 +1,4 @@
-"""Play the bonus and the full campaign via synthetic gameplay input.
+"""Play the full six-world campaign via synthetic gameplay input.
 
 Serve published wwwroot on port 8123. Set SKIPPY_URL or CHROMIUM as needed.
 Run python tests/journey.py [keyboard|touch|pad] [--replay]. A clean profile starts locked.
@@ -18,7 +18,7 @@ def instrument(route):
     assert "raf=requestAnimationFrame(tick)" in source
     source = source.replace("app.render();", """
       window.state = {x, air, ride, prep, level, mode, action, celebration, bossHits,
-        open: save.open, tally, starMask, arena: plan.arena, world: plan.world,
+        catOpen: save.catOpen, open: save.open, tally, starMask, arena: plan.arena, world: plan.world,
         boss: plan.boss, obstacles: plan.obstacles.map(p=>p[0])};
     """).replace("raf=requestAnimationFrame(tick)", "window.stepScene=tick")
     route.fulfill(status=200, content_type="application/javascript", body=source)
@@ -61,7 +61,7 @@ kind => {
         return {...state, frames:i};
       }
       const obstacle = obstacles.find(p=>p>x+81);
-      const target = [552, 850, [435,760,310][bossHits], 555, [440,650,836][bossHits]][world];
+      const target = [552, 850, [435,760,310][bossHits], 555, [440,650,836][bossHits], [350,650,475][bossHits]][world];
       const distance = boss ? arena+target-x : Infinity;
       const ready = !air && !prep && !ride && !celebration && i-last>=16;
       const jump = ready && (action>0 || obstacle-x<148 || (Math.abs(distance)<75 && i-last>44));
@@ -79,7 +79,7 @@ kind => {
 
 def journey(browser, kind, replay):
     page = browser.new_page(viewport={"width":1280, "height":800},
-                            has_touch=True, service_workers="block")
+                            has_touch=True, reduced_motion='reduce', service_workers="block")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/scene.js", instrument)
@@ -87,21 +87,17 @@ def journey(browser, kind, replay):
     page.locator("#message.title #resume").wait_for()
     page.evaluate(DRIVER, kind)
     for lap in range(2 if replay else 1):
-        for n in ([20] if not lap else []) + list(range(20)):
-            if n == 20:
-                page.locator(".dollChoice").evaluate("button => button.click()")
-            else:
-                page.locator("#resume").evaluate("button => button.click()")
-                if n == 0:
-                    menu = "final" if lap else "title"
-                    page.locator(f"#message.{menu} #resume").evaluate("button => button.click()")
+        for n in range(24):
+            page.locator("#resume").evaluate("button => button.click()")
+            if n == 0 and lap:
+                page.locator("#message.final #resume").evaluate("button => button.click()")
             result = page.evaluate("playRoute()")
             print(kind, lap + 1, n, result["mode"], result["frames"], result["bossHits"],
                   result["tally"], result["starMask"], flush=True)
             assert result["level"] == n and result["mode"] == "win", result
-            if n != 20:
-                assert result["open"] == (19 if lap else min(n+1, 19)), result
-            else:
+            assert result["open"] == (19 if lap else min(n+1, 19)), result
+            assert result["catOpen"] == (23 if lap else max(20,min(23,n+1))), result
+            if 20 <= n <= 22:
                 assert result["starMask"] == 7, result
             if n % 4 == 3:
                 assert result["bossHits"] == 3, result
@@ -111,9 +107,9 @@ def journey(browser, kind, replay):
     page.reload()
     page.locator("#message.title #resume").wait_for()
     profile = page.evaluate("JSON.parse(localStorage.getItem('skippy.v1'))")
-    assert all(profile["done"][str(n)] for n in range(20))
+    assert all(profile["done"][str(n)] for n in range(24))
     assert profile["kittens"] == 3 and profile["open"] == 19
-    assert all(profile["hearts"][str(n)] > 0 for n in range(20) if n % 4 != 3)
+    assert all(profile["hearts"][str(n)] > 0 for n in range(24) if n % 4 != 3)
     assert not errors, errors
     page.close()
 
