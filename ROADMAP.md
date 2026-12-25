@@ -1,6 +1,6 @@
 # Skippys värld · Utvecklingsplan
 
-**Nästa steg är etapp 3.** Börja med Skippys blick och uttryck i den uppdaterade Fnisskogen.
+**Nästa steg är etapp 4.** Mät hur Skippy svarar på hopp, stopp och vändningar innan fysiken ändras.
 
 Målet är ett välpolerat indiespel som ett litet barn kan styra själv. Spelet får vara generöst med tajmingen. Spelaren ska själv utlösa hopp, svampstuds och färder med ankan. Vi behåller Blazor WebAssembly och PixiJS.
 
@@ -14,7 +14,7 @@ Uppdatera planen i samma PR som arbetet. Länka PR och testresultat vid etappen,
 
 - [x] **1. Välj bildspråk.** Visa samma hopp med samma kamera, hinder, hjärtan och kontroller i tre versioner. A är en handsydd sagovärld med filt och broderi. B är en miniatyrskog med djup och filmiskt ljus. C är en målad bilderbok med mjuka färgövergångar. Jämför läsbarhet och personlighet på surfplattan. Dokumentera vald bild, palett och material. Valt bildspråk är 75 % handsydd sagovärld och 25 % miniatyrskog. Himlen är ett enda stycke blått tyg utan sömmar. Se [målbild och spelbilder](tests/README.md#fnisskogen).
 - [x] **2. Ge Fnisskogen djup.** Bygg vidare på [parallax, blommor, ljuspartiklar och stockskuggor](src/wwwroot/forest.js). Prova gräs, träd med sydda äpplen, bomullsmoln, mjuka ljusvariationer och skuggor. Jämför samma sekvens i 16∶10 och 20∶9. Skippys silhuett, samlarföremål, hinder och touchytor ska förbli tydliga.
-- [ ] **3. Ge Skippy personlighet.** Behåll andning, blinkningar, öron och svans. Kombinera grundrörelse, följdrörelser, ansiktsuttryck, blick och spontana beteenden. Prova nyfiken blick, hoppglädje, vinkning och sömn. Ett tryck ska avbryta vilan direkt och utföra den önskade rörelsen utan ryck.
+- [x] **3. Ge Skippy personlighet.** Behåll andning, blinkningar, öron och svans. Kombinera grundrörelse, följdrörelser, ansiktsuttryck, blick och spontana beteenden. Prova nyfiken blick, hoppglädje, vinkning och sömn. Ett tryck ska avbryta vilan direkt och utföra den önskade rörelsen utan ryck. [PR 7](https://github.com/simlindahl/skippys-varld/pull/7) · [Spelbilder och testresultat](tests/README.md#skippys-personlighet).
 - [ ] **4. Finjustera styrningen.** Mät innan vi ändrar [fysiken](src/Level.cs). Testa strax innanför och utanför befintlig kantmarginal och hoppbuffert, korta och långa hopp, glid, stopp och vändning. Prova hörnkorrigering, lättare känsla vid hoppets högsta punkt, landningsrespons och kamerans framförhållning. Behåll de ändringar som gör det lättare att förstå och styra Skippy.
 - [ ] **5. Låt miljön svara.** Gräs böjs, blommor gungar vid landning och fjärilar kan flyga upp. Förfina svampens kompression, sporer, vattenringar och ankans kvack. Testa gång, hållen knapp och nytt hopptryck vid båda objekten. Bara det nya trycket får starta interaktionen.
 - [ ] **6. Forma ett helt äventyr.** Prova följden Morgongläntan → Svampängen → Plaskebäcken → Fjärilsdalen → Trädtopparna → Herr Hicka → Kramkalaset. Namnen är arbetsnamn för avsnitt. Introducera, öva och kombinera mekaniker. Spela hela huvudvägen utan läskrav. Svårare sidovägar ska vara frivilliga. Bossen ska kunna klaras med det spelaren redan lärt sig.
@@ -60,3 +60,4 @@ Dela upp varje etapp efter vad som kan göras oberoende. Börja med en gemensam 
 | --- | --- | --- |
 | 2026-12-25 | [Första skogslagren](https://github.com/simlindahl/skippys-varld/pull/3), [Blazor-projektet](https://github.com/simlindahl/skippys-varld/pull/4) och [test efter publicering](https://github.com/simlindahl/skippys-varld/pull/5) finns på main. | Välj bildspråk i etapp 1. |
 | 2026-12-25 | Etapp 1–2. Sydda skogslager, mjuk förgrund, knappäpplen, kantljus och textilkontroller. [Bildjämförelse](tests/README.md#fnisskogen). | Etapp 3. Mät även bildtid på surfplattan i etapp 8. |
+| 2026-12-25 | Etapp 3. Blick, vinkning, sömn och hoppglädje. Hopp och riktning reagerade på första simulerade steget efter vila i båda formaten. | Mät styrning i etapp 4 och kontrollera upplevelsen på fysisk surfplatta. |

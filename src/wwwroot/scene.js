@@ -386,13 +386,18 @@ export async function start(root, game) {
   flight.pivot.set(276,405);
   const clamp=n=>Math.min(1,Math.max(0,n));
   // Only the eyelid changes between cels. The same mesh carries the breath and ear motion.
-  const lids=[tex.idle];
-  for(const amount of [.42,.64,1]){
+  const lids=[];
+  for(const amount of [0,.42,.64,1]){
    const sheet=document.createElement('canvas');
    sheet.width=sheet.height=tex.idle.width;
    const ctx=sheet.getContext('2d'), unit=sheet.width/512;
    ctx.scale(unit,unit);
    ctx.drawImage(tex.idle.source.resource,0,0,512,512);
+   // Cut the rear paw out of every cel so only the articulated paw shows.
+   ctx.save();ctx.globalCompositeOperation='destination-out';
+   ctx.beginPath();ctx.moveTo(359,261);ctx.quadraticCurveTo(389,327,363,368);
+   ctx.lineTo(420,368);ctx.lineTo(420,261);ctx.fill();ctx.restore();
+   if(!amount){lids.push(PIXI.Texture.from(sheet));continue}
    ctx.save();
    ctx.beginPath();ctx.roundRect(318,102,71,72,17);ctx.clip();
    ctx.drawImage(tex.blink.source.resource,315,94,77,78);
@@ -402,6 +407,20 @@ export async function start(root, game) {
    }
    ctx.restore();lids.push(PIXI.Texture.from(sheet));
   }
+  // A separate far paw pivots behind the belly without stretching the fur.
+  const pawSheet=document.createElement('canvas');
+  pawSheet.width=168;pawSheet.height=280;
+  const pawCtx=pawSheet.getContext('2d');
+  pawCtx.scale(2,2);pawCtx.translate(-254,-225);
+  pawCtx.moveTo(289,231);
+  pawCtx.bezierCurveTo(259,237,254,291,269,321);
+  pawCtx.bezierCurveTo(269,360,333,373,332,328);
+  pawCtx.bezierCurveTo(332,305,306,288,319,246);
+  pawCtx.quadraticCurveTo(310,229,289,231);pawCtx.clip();
+  pawCtx.drawImage(tex.idle.source.resource,0,0,512,512);
+  const paw=new PIXI.Sprite(PIXI.Texture.from(pawSheet));
+  paw.pivot.set(80,51);paw.tint=0xeee4d0;paw.visible=false;
+  app.stage.addChild(paw);
   const resting=plane({texture:tex.idle,verticesX:49,verticesY:49});
   app.stage.addChild(resting);
   const verts=buffer(resting),base=verts.data.slice(),unit=tex.idle.width/512;
@@ -476,22 +495,41 @@ export async function start(root, game) {
    const px=air?329:moving?crown(0)*4:310;
    const py=air?93:moving?crown(1)*4:61-(resting.visible?4.5*(1-Math.cos(quiet*2*Math.PI/3.15)):0);
    let dx=px-(air?276:moving?276.48:256),dy=py-(air?405:moving?455:491.52);
+   if(resting.visible){dx+=headX+116*nod;dy+=headY+12*nod}
    if(!air&&!moving){dx*=unit;dy*=unit}
    const sx=node.scale.x*dx,sy=node.scale.y*dy,angle=node.rotation;
    hat.position.set(node.x+sx*Math.cos(angle)-sy*Math.sin(angle-node.skew.x),node.y+sx*Math.sin(angle)+sy*Math.cos(angle-node.skew.x));
    hat.y+=hatLift+(moving?9:air?5:0);hat.texture=tex['hat'+save.hat];
    const k=[60,116,76,88,103,103][save.hat]/hat.texture.width;
-   hat.scale.set(face*k,k);hat.rotation=angle+face*ears*.002+.045*face*Math.sin(now*7);
+   hat.scale.set(face*k,k);hat.rotation=angle+(resting.visible?face*nod:0)+face*ears*.002+.045*face*Math.sin(now*7);
   }
-  function breathe(dt){
-   quiet+=dt;
+  // The animation clock never gates input or advances while paused.
+  let pawAngle=0,nap=0,peek=0,hello=0,headX=0,headY=0,nod=0;
+  function wake(){
+   quiet=pawAngle=nap=peek=hello=headX=headY=nod=0;
+   blink=-1;nextBlink=1.65+Math.random()*1.5;
+  }
+  function breathe(dt,active){
+   quiet=active?0:quiet+dt;
+   const beat=(start,end,ramp)=>smooth((quiet-start)/ramp)*smooth((end-quiet)/ramp);
+   const target=active?0:smooth((quiet-11)/1.6);
+   nap+= (target-nap)*(1-Math.exp(-dt*(active?36:6)));
+   const release=Math.exp(-dt*36);
+   peek=active?peek*release:beat(2.1,4.35,.55)+.65*beat(8,9.7,.45);
+   hello=active?hello*release:beat(5.2,7.25,.43);
+   if(active){blink=-1;nextBlink=1.65}
+
    if(quiet>=nextBlink){
     blink=0;nextBlink=quiet+2.55+Math.random()*2.9;
    }
    if(blink>=0)blink+=dt;
-   resting.texture=lids[blink<0||blink>.185?0:blink<.037||blink>.143?1:blink<.055||blink>.109?2:3];
+   const closing=active?0:smooth((quiet-11.35)/.48);
+   resting.texture=lids[closing>.8?3:closing>.45?2:closing>.12?1:blink<0||blink>.185?0:blink<.037||blink>.143?1:blink<.055||blink>.109?2:3];
    const phase=quiet*2*Math.PI/3.15;
    const inhale=(1-Math.cos(phase))*.5;
+   nod=.175*nap-.115*peek-.055*hello;
+   headX=nap*6+5*peek;
+   headY=nap*(31+5*Math.sin(quiet*2))-5*peek-4*hello;
    const ripple=t=>t<0||t>.94?0:Math.sin(t*10)*Math.sin(t*Math.PI/.94)**2;
    const cycle=quiet%6.7;
    const wave=ripple(cycle-.58)+.65*ripple(cycle-4.1);
@@ -501,17 +539,47 @@ export async function start(root, game) {
     const weight=smooth((435-y)/210);
     const chest=Math.exp(-((y-305)**2)/5600)*smooth((x-210)/75);
     let dx=chest*(x-300)*.055*inhale,dy=-9*weight*inhale;
+    const head=smooth((304-y)/86);
+    dx+=head*(headX-(y-177)*nod);
+    dy+=head*(headY+(x-298)*nod);
+    const gaze=peek+.82*hello;
+    if(x>306&&y<210&&gaze){
+     const iris=Math.exp(-(((x-362)/21)**2+((y-138)/22)**2));
+     dx-=iris*9*gaze;
+     dy-=iris*(6*peek-3*hello)+5*gaze*smooth((115-y)/25);
+    }
     if(x<245&&y<325){
      const reach=smooth((261-x)/185)*smooth((y-60)/209)*smooth((325-y)/34);
      const near=smooth((x+y-290)/50);
-     const twitch=ears*.62+(wave*(1-near)+lag*near)*24;
+     const twitch=ears*.62+(wave*(1-near)+lag*near)*24*(1-nap);
      dx+=reach*(twitch+5*Math.sin(phase));
      dy+=reach*(twitch*.53+5*Math.sin(phase-.45));
     }
-    dy+=tailLift*smooth((242-x)/53)*smooth((y-270)/48)*smooth((393-y)/44);
+    dy+=(tailLift+5*Math.sin(phase-.65)+hello*9*Math.sin(quiet*14))*smooth((242-x)/53)*smooth((y-270)/48)*smooth((393-y)/44);
     verts.data[i]=base[i]+unit*dx;verts.data[i+1]=base[i+1]+unit*dy;
    }
    verts.update();
+  }
+  function gesture(face,dt){
+   paw.visible=resting.visible;
+   if(paw.visible){
+    pawAngle=quiet===0?pawAngle*Math.exp(-dt*36):hello*(1.22+.35*Math.sin(11*(quiet-5.2)));
+    const k=resting.scale.y*unit;
+    paw.scale.set(face*k*.43,k*.46);
+    paw.position.set(resting.x+face*k*87,resting.y-k*(235+5*Math.sin(quiet*2-.5)));
+    paw.rotation=-face*(.32+pawAngle);
+   }
+   if(resting.visible&&quiet>0&&nap>.5){
+    // Two drifting sleepy stitches, drawn in world units.
+    for(let i=0;i<2;i++){
+     const u=(quiet*.53+i*.5)%1,r=6+6*u;
+     const x=resting.x+face*(91+22*u),y=resting.y-203-65*u;
+     const alpha=nap*Math.sin(Math.PI*u);
+     for(const [color,width] of [[0x57617b,6],[0xfff9db,3]])
+      guide.moveTo(x-r,y-r).lineTo(x+r,y-r).lineTo(x-r,y+r).lineTo(x+r,y+r)
+       .stroke({color,width,alpha,cap:'round',join:'round'});
+    }
+   }
   }
   function followSpeed(dt,speed,face,moving,air){
    if(face!==oldFace){turn=.16;oldFace=face}
@@ -532,6 +600,12 @@ export async function start(root, game) {
    const u=clamp((825-v)/1650), arch=Math.sin(Math.PI*u);
    for(let i=0;i<rest.length;i+=2){
     let x=rest[i],y=rest[i+1],dx=0,dy=0;
+    // Lift the brows and open the smile around the apex.
+    const joy=arch**3;
+    if(x>300&&y<235){
+     dy-=joy*7*smooth((146-y)/27)*smooth((y-80)/24);
+     dy+=joy*7*Math.exp(-(((x-423)/22)**2+((y-224)/14)**2));
+    }
     if(x<294&&y<249){
      // Two ear tips trail the head with different amplitudes and phase.
      const reach=clamp((287-x)/235),lower=clamp((y-102-(x-150)*.09)/39);
@@ -939,7 +1013,7 @@ export async function start(root, game) {
     if(celebration){dir=0;queued=false}
     let [x,y,face,mask,win,vx,vy,prep,land,air,ride,timer,origin,glide,action,...heights]=game.invokeMethod('Step',dt,dir,queued,reset,heldJump&&!celebration);
     plan.obstacles.forEach((p,i)=>{p[1]=heights[i]});
-    if(reset){drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
+    if(reset){wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
     lift+=(Math.max(0,y-205)-lift)*(1-Math.exp(-11*dt));
     floor=baseline+lift;
@@ -1052,8 +1126,8 @@ export async function start(root, game) {
     shadow.scale.x*=1-.16*bound;shadow.alpha*=1-.24*bound;
     const idle=!flying&&!stridePose&&!seated;
     runner.visible=stridePose;resting.visible=idle;bunny.visible=seated;flight.visible=inFlight;
-    if(idle)breathe(dt);
-    else if(quiet){quiet=0;blink=-1;nextBlink=1.65+Math.random()*1.5}
+    if(idle)breathe(dt,!!(dir||prep||wantsRun||celebration));
+    else if(quiet||nap||hello||peek)wake();
     if(inFlight){
      const extension=(ride?1:smooth((flightAge-.145)/.12))*(vy<0?smooth((remaining-.115)/.105):1);
      fly(vy,extension);
@@ -1079,6 +1153,7 @@ export async function start(root, game) {
     }
     dress(inFlight,stridePose,face);
     decorate(dt,cam,x,y,face,air,ride);
+    gesture(face,dt);
     if(action){
      const a=(action===1?2250:2500)-cam,b=floor-(action===1?155:98)+8*Math.sin(now*5);
      for(const [color,width] of [[0x486630,14],[0xfffdf1,8]])
