@@ -1,7 +1,7 @@
+import {patch} from './icons.js';
 // The room is rebuilt from the existing save. No timers, streaks or currency.
-const carrot='<path fill="#59822e" d="M37 24Q22 1 36 4L42 15Q52 -1 56 7L48 18Q69 17 58 26L41 31Z"/><path fill="#ed7528" d="M40 19Q20 11 8 55Q7 62 15 58Q65 37 40 19"/><path stroke="#ffcb64" stroke-width="4" stroke-linecap="round" d="M23 27l8 6M16 40l5 4"/>';
-const heart='<path fill="#e24f74" d="M32 57C-18 25 15 -7 32 16C49 -7 82 25 32 57"/><path fill="none" stroke="#ffd0ce" stroke-width="4" stroke-linecap="round" d="M14 24q1 -7 7 -7"/>';
-const moon='<path fill="#754990" d="M32 6A27 27 0 1 0 58 39Q22 44 32 6"/><path fill="#e8952e" d="M48 6l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>';
+// Nested SVG viewports need explicit dimensions inside the illustration.
+const applique=name=>patch(name).replace('<svg ','<svg width="100" height="100" ');
 const pal=w=>w===5?'kitten':'pal'+w;
 const prize=(key,size)=>'<img alt="" class="'+key+'" style="width:'+size+'%" src="'+key+'.webp">';
 
@@ -9,7 +9,23 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
  const room=document.createElement('aside');
  room.id='room';
  room.setAttribute('aria-hidden','true');
- message.querySelector('#greeting').after(room);
+ const nap=message.querySelector('#greeting');
+ nap.after(room);
+ message.style.backgroundImage='url("nest.webp")';
+ // Keep the sleeping face and care effects in the same coordinates as the upholstery.
+ nap.setAttribute('viewBox','0 0 836 470.5');
+ nap.innerHTML=`
+ <defs>
+  <pattern id="napFur" width="1" height="1" viewBox="635 114 28 31" preserveAspectRatio="none">
+   <image href="nest.webp" width="836" height="470.5"/>
+  </pattern>
+ </defs>
+ <g class="lids" transform="rotate(13 652 148)">
+  <ellipse cx="618" cy="142" rx="17.5" ry="19" fill="url(#napFur)"/>
+  <ellipse cx="683" cy="142" rx="20" ry="20" fill="url(#napFur)"/>
+  <g fill="#24154799"><ellipse cx="618" cy="142" rx="17.5" ry="19"/><ellipse cx="683" cy="142" rx="20" ry="20" fill="#241547a6"/></g>
+  <path d="M607 143q11 13 22 0 M670 143q12 13 25 0" fill="none" stroke="#48311b" stroke-width="3.7" stroke-linecap="round"/>
+ </g>`;
  const done=Object.values(save.done).filter(Boolean).length;
  const pals=worlds.map((_,w)=>w).filter(w=>save.done[4*w+3]);
  const chosen=save.style ? save.style-1 : pals.at(-1);
@@ -25,11 +41,12 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
   ${save.hat>=0?prize('hat'+save.hat,12):''}
   ${Array.from({length:cats},(_,i)=>'<img alt="" src="kitten.webp" style="width:12%;right:'+(2+10*i)+'%">').join('')}
  </section>
- <svg class="careScene" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice">
-  <g class="treat"><g transform="translate(1060 357) scale(1.2)">${carrot}</g></g>
-  <g class="cuddle">${[0,1,2,3,4].map(i=>'<g transform="translate('+(925+73*i)+' '+(253-28*Math.sin(i))+') scale(.7)">'+heart+'</g>').join('')}</g>
-  <g class="dreaming"><path fill="#fff3ac" d="M936 82a67 67 0 1 0 68 90q-91 8-68-90"/>
-   <text x="1195" y="278" font-size="54" font-family="Georgia" fill="#fff5ce" transform="rotate(-8 1195 278)">z Z</text>
+ <svg class="careScene" viewBox="0 0 836 470.5" preserveAspectRatio="xMidYMid slice">
+  <g class="treat"><g transform="translate(640 170) rotate(165) translate(-10 -45) scale(.54)">${applique('feed')}</g></g>
+  <g class="cuddle">${[0,1,2,3,4].map(i=>'<g transform="translate('+(515+52*i)+' '+(94-41*Math.sin(i*.8))+') scale(.41)">'+applique('hug')+'</g>').join('')}</g>
+  <g class="dreaming">
+   <g transform="translate(427 30) scale(.8)">${applique('sleep')}</g>
+   <text x="716" y="115" font-size="24" font-family="Georgia" fill="#fff5ce" transform="rotate(-8 716 115)">z Z</text>
   </g>
  </svg>`;
  const note=document.createElement('p');
@@ -52,8 +69,8 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
  }
  const area=message.querySelector('#options');
  area.append(note);
- function care(id,label,icon,reply){
-  const b=button('<svg aria-hidden="true" viewBox="0 0 64 64">'+icon+'</svg><span>'+label+'</span>',()=>{
+ function care(id,label,reply){
+  const b=button(patch(id)+'<span>'+label+'</span>',()=>{
    const wake=id==='sleep'&&room.className==='sleep';
    room.className='';
    void room.offsetWidth;
@@ -64,9 +81,9 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
   b.className='care '+id;
   if(id==='sleep')b.setAttribute('aria-pressed',false);
  }
- care('feed','Mata',carrot,'Mums! Tack för moroten!');
- care('hug','Krama',heart,'En stor kram tillbaka!');
- care('sleep','Natta',moon,'Sov gott, Skippy!');
- button('Hattar',closet);
- button('← Tillbaka',back);
+ care('feed','Mata','Mums! Tack för moroten!');
+ care('hug','Krama','En stor kram tillbaka!');
+ care('sleep','Natta','Sov gott, Skippy!');
+ button(patch('hat')+'Hattar',closet);
+ button(patch('back')+'Tillbaka',back);
 }

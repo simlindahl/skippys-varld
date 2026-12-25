@@ -7,22 +7,31 @@ with sync_playwright() as pw:
     page=browser.new_page(has_touch=True)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
-    page.add_init_script("""window.held=-1;navigator.getGamepads=()=>[{connected:true,index:0,
-        axes:[0,0],buttons:Array.from({length:17},(_,i)=>({pressed:i===held}))}]""")
+    # Sample each press exactly once. Two rendered frames can exceed the
+    # repeat delay on a software renderer when several tests run together.
+    page.add_init_script("""window.inputs=[];
+      navigator.getGamepads=()=>{
+        const key=inputs.shift();
+        return [{connected:true,index:0,axes:[0,0],
+          buttons:Array.from({length:17},(_,i)=>({pressed:i===key}))}]
+      }""")
     page.goto(os.getenv('SKIPPY_URL','http://localhost:8123/'))
     page.get_by_text('Redo för offlinespel',exact=False).wait_for(state='attached')
     page.context.set_offline(True)
     page.reload()
     page.locator('.toMap').wait_for()
-    page.evaluate("async()=>{let i=new Image();i.src='welcome.webp';await i.decode()}")
-    for w,h in [(1152,720),(740,360),(1024,768),(1280,720)]:
+    page.evaluate('''()=>Promise.all(["start-coast","start-brand","start-keys","start-meadow","ocean"].map(f=>{
+        const i=new Image();i.src=f+'.webp';return i.decode()
+    }))''')
+    for w,h in [(1152,720),(740,360),(1024,768),(900,360),(650,550),(1280,720)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.wait_for_timeout(250)
-        assert page.evaluate("""()=>{
-          const s=Math.min(innerWidth/1672,innerHeight/941);
-          return [[816,527,'#resume'],[625,765,'.toHome'],[1005,765,'.toMap']].every(([x,y,key])=>
-            document.elementFromPoint(innerWidth/2+s*(x-836),innerHeight/2+s*(y-470.5)).closest(key))
-        }""")
+        assert page.evaluate('''()=>['#resume','.toHome','.toMap'].every(key=>{
+            const b=document.querySelector(key),r=b.getBoundingClientRect();
+            return r.width>=44 && r.height>=44 && r.x>=0 && r.y>=0 &&
+              r.right<=innerWidth && r.bottom<=innerHeight &&
+              [0.2,0.5,0.8].every(x=>b.contains(document.elementFromPoint(r.x+x*r.width,r.y+r.height/2)))
+        })'''), (w,h)
         if os.getenv('SHOTS'):page.screenshot(path=f"{os.environ['SHOTS']}/title-{w}.jpg",quality=90)
     page.locator('.toHome').tap()
     page.locator('#message.home').wait_for()
@@ -35,10 +44,8 @@ with sync_playwright() as pw:
     page.locator('#message.home').wait_for()
     page.keyboard.press('Escape')
     def pad(key):
-        page.evaluate('n=>window.held=n',key)
-        page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
-        page.evaluate('window.held=-1')
-        page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
+        page.evaluate('key=>inputs.push(key,-1)',key)
+        page.wait_for_function('inputs.length===0')
     pad(15)
     page.wait_for_function("document.activeElement.matches('.toMap')")
     pad(0)

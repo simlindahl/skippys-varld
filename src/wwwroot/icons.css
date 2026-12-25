@@ -1,0 +1,32 @@
+.feltIcon {
+ display:inline-block;vertical-align:middle;aspect-ratio:1;pointer-events:none;
+ filter:drop-shadow(0 1px 0 #67391880) drop-shadow(0 2px 2px #68321d38);
+}
+#hud #pause::before,main[data-world] #pad [data-key]::before {display:none}
+main[data-world] #pad [data-key] .feltIcon {width:62%;height:62%;filter:drop-shadow(0 2px 1px #61262163)}
+#hud #pause .feltIcon,#hud #sound .feltIcon{width:75%;height:75%}
+#hud #score .feltIcon,#hud #score span:has(.feltIcon){width:1.28em;height:1.28em}
+#hud #score b{display:flex;align-items:center;gap:.22em}
+#message.pause #options button .feltIcon{width:61%;height:100%;filter:drop-shadow(0 3px 1px #6b301f55)}
+#message.pause #options button:is(.toMap,.toHome) .feltIcon{width:24%;height:90%}
+#message.pause #options button{
+ background-image:repeating-linear-gradient(45deg,#ffffff24 0 1px,transparent 1px 3px),repeating-linear-gradient(135deg,#b96d4712 0 1px,transparent 1px 3px);
+ box-shadow:inset 0 3px 3px #fff8,inset 0 -4px 5px #8b482f26,0 4px #ad764a,0 8px 10px #70321540;
+}
+#message.pause #options button::before{inset:5px;border:2px dashed #783e276b}
+#message.pause #options button:active{box-shadow:inset 0 3px 4px #55362340}
+#message.atlas #resume:has(.back)::after,#message:has(#room) #resume:has(.map)::after,
+#message:has(#room) #options button:has(.feltIcon)::after{display:none}
+#message.atlas #resume .back{height:73%;width:73%}
+#message.atlas .returnName {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#message.atlas .best em .feltIcon{width:1.14em;height:1.14em}
+#message.atlas .coin i .feltIcon{height:85%;width:85%}
+#message:has(#room) #resume>.feltIcon{width:1.6em;height:1.6em}
+#message .emblem{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center}
+#message .emblem .feltIcon{width:1.2em;height:1.2em}
+#message button:has(>.emblem):not([hidden]){display:flex;align-items:center;justify-content:center;gap:.25em}
+#message.atlas.win #resume .emblem .play{filter:brightness(0) invert(1)}
+/* Fit long labels inside the sewn inset on the smallest landscape screens. */
+#message.pause #options button:not(.toMap,.toHome) span{font-size:min(3.35vh,2.7vw,17px)}
+#message.pause #options button:is(.toMap,.toHome)::before{inset:4px}
+#message.pause #options button:focus-visible,main.gamepad #message.pause #options button:focus{outline:4px solid #663764;outline-offset:3px}

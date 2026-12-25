@@ -1,3 +1,5 @@
+import {sewMenu,sewHud,patch} from './icons.js';
+import {welcome} from './welcome.js';
 import {atlas} from './atlas.js';
 import {sweet} from './sweet.js';
 import {dream} from './dream.js';
@@ -393,14 +395,14 @@ export async function start(root, game) {
   }
   function hud(){
    if(plan.room&&!plan.boss){
-    $('#score').innerHTML='<img alt="Hjärtan" src="heart.webp">'+tally+'/'+plan.items.length+' <img alt="Kattungar" src="kitten.webp">'+count(starMask)+'/3';
+    $('#score').innerHTML=patch('heart')+tally+'/'+plan.items.length+' <img alt="Kattungar" src="kitten.webp">'+count(starMask)+'/3';
     return;
    }
    if(level===3){
-    $('#score').innerHTML=[0,1,2].map(i=>'<img alt="" src="'+src('heart')+'" style="opacity:'+(i<bossHits?1:.27)+'">').join('');
+    $('#score').innerHTML=[0,1,2].map(i=>'<span style="opacity:'+(i<bossHits?1:.27)+'">'+patch('heart')+'</span>').join('');
     return;
    }
-   $('#score').innerHTML=plan.boss?'♥ '+bossHits+' / 3':'<img alt="Hjärtan" src="'+src('heart')+'">'+tally+'/'+plan.items.length+' <b>★ '+count(starMask)+'</b>';
+   $('#score').innerHTML=plan.boss?patch('heart')+bossHits+' / 3':patch('heart')+tally+'/'+plan.items.length+' <b>'+patch('star')+count(starMask)+'</b>';
   }
   function select(n){
    for(const s of partyHearts)s.visible=false;
@@ -944,22 +946,6 @@ export async function start(root, game) {
   greeting.setAttribute('preserveAspectRatio','xMidYMid slice');
   greeting.setAttribute('aria-hidden','true');
   greeting.id='greeting';
-  greeting.innerHTML=`
-   <defs>
-    <pattern id="nap" width="1" height="1" patternUnits="objectBoundingBox" preserveAspectRatio="none" viewBox="1107 281 48 32">
-     <image href="${src('home')}" width="1440" height="810"/>
-    </pattern>
-    <linearGradient id="fur" x2=".85" y2=".6">
-     <stop stop-color="#fffab4"/><stop offset=".45" stop-color="#cbdf66"/><stop offset="1" stop-color="#789337"/>
-    </linearGradient>
-    <radialGradient id="glow"><stop stop-color="#fffde1"/><stop offset="1" stop-color="#ffdf81" stop-opacity="0"/></radialGradient>
-   </defs>
-   <g class="lids" fill="url(#fur)">
-    <path id="closedEyes" d="M1056 351Q1068 301 1092 310L1084 353Q1064 354 1056 351 M1124 369Q1136 309 1174 330Q1198 343 1181 380Q1153 378 1124 369"/>
-    <use href="#closedEyes" fill="url(#nap)" opacity=".36"/>
-    <path d="M1062 340Q1068 351 1083 340 M1134 357Q1150 374 1177 353" stroke="#48311b" stroke-width="6" stroke-linecap="round" fill="none"/>
-   </g>
-   `;
   message.prepend(greeting);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let passage,signature;
@@ -973,7 +959,8 @@ export async function start(root, game) {
    const overlay=document.createElement('aside');
    overlay.setAttribute('aria-hidden','true');
    overlay.className='passage';
-   overlay.style.backgroundImage=message.style.backgroundImage;
+   const island=message.querySelector('.archipelago');
+   if(island)overlay.append(island.cloneNode(true));
    message.after(overlay);
    passage=overlay;
    const animation=overlay.animate([
@@ -1018,7 +1005,7 @@ export async function start(root, game) {
    if(message.hidden){$('#options').replaceChildren();document.activeElement?.blur();return}
    const area=$('#options'),primary=$('#resume'),strap=$('#strap'),title=$('h1');
    message.className=next;area.replaceChildren();primary.hidden=false;
-   message.style.backgroundImage=next==='title'?'url("welcome.webp")':['home','final'].includes(next)?'url("'+src('home')+'")':'';
+   message.style.backgroundImage=['home','final'].includes(next)?'url("'+src('home')+'")':'';
    title.textContent='Paus';strap.textContent=plan.name;
    primary.textContent='Fortsätt ▶';primary.onclick=()=>change('play');
    function button(label,act,disabled=false){
@@ -1050,13 +1037,7 @@ export async function start(root, game) {
    }else if(next==='title'){
     title.textContent='Skippys värld';
     strap.textContent='';
-    // The title and controls share a single, uncropped textile pattern.
-    for(const [x,y,delay] of [[11,48,0],[94,57,1.3],[70,6,2.1],[87,43,3.2]]){
-     const glint=document.createElement('i');
-     glint.className='glint';glint.setAttribute('aria-hidden','true');
-     glint.style.cssText='left:'+x+'%;top:'+y+'%;animation-delay:'+delay+'s';
-     area.append(glint);
-    }
+    welcome(area);
     primary.textContent=save.open||save.at?'Fortsätt ▶':'Spela ▶';
     primary.onclick=()=>{enterStory();play(save.at)};
     button('Skippys hem',()=>change('home')).className='toHome';
@@ -1116,6 +1097,7 @@ export async function start(root, game) {
 
    }
    if(!storageOK)strap.textContent+=' · Sparas bara här och nu';
+   sewMenu(message);
    menuButtons=[...(primary.hidden?[]:[primary]),...area.querySelectorAll('button:enabled')];menuIndex=0;
    menuIndex=Math.min(index,menuButtons.length-1);focusItem(menuButtons[menuIndex]);
    if(next==='title')window.dispatchEvent(new Event('skippy-title'));
@@ -1150,8 +1132,12 @@ export async function start(root, game) {
   on(pauseButton,'click',e=>{if(mode==='play'&&e.detail===0)change('pause')});
   on($('#atlas'),'click',()=>{change('map')});
   const soundButton=$('#sound');
-  function labelSound(){soundButton.innerHTML='<svg viewBox="0 0 32 32" fill="currentColor"><path d="M3 12h6l8-7v22l-8-7H3z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="'+(save.sound?'M21 11q5 5 0 10M25 7q9 9 0 18':'M21 12l8 8m0-8-8 8')+'"/></svg>';soundButton.setAttribute('aria-pressed',String(save.sound))}
+  function labelSound(){
+   soundButton.innerHTML=patch(save.sound?'sound':'mute');
+   soundButton.setAttribute('aria-pressed',String(save.sound));
+  }
   labelSound();
+  sewHud(root);
   on(soundButton,'click',()=>{save.sound=!save.sound;labelSound();persist();if(save.sound)unlock();else soundtrack();fx(true)});
   on(window,'blur',()=>{if(mode==='play')change('pause')});
   on(document,'visibilitychange',()=>{if(document.hidden&&mode==='play')change('pause')});

@@ -1,0 +1,62 @@
+/* One coordinate system for the armchair, the face, and the earned toys. */
+#message:has(#room){
+ --nest-width:max(177.683vh,100vw);
+ background-size:cover;background-position:78% 50%;
+}
+#message:has(#room) :is(#greeting,#room){
+ width:var(--nest-width);height:auto;aspect-ratio:1672/941;
+ inset:50% auto auto 78%;translate:-78% -50%;
+}
+#message:has(#room) #greeting{z-index:1}
+#message:has(#room)>div{
+ z-index:2; width:min(46vw,73vh);margin:0 0 0 clamp(2vw,calc(26vw - 37vh),10vw);
+ padding:clamp(8px,2.4vh,24px);max-height:96vh;
+ border:3px solid #fff3cc;outline:2px dashed #ca8951;outline-offset:-7px;
+ border-radius:9% 12% 9% 11% / 8% 7% 9% 8%;
+ background:repeating-linear-gradient(45deg,#9f683213 0 1px, transparent 1px 3px),
+  repeating-linear-gradient(-45deg,#fff3 0 1px,transparent 1px 3px),#ffecc5;
+ box-shadow:0 .7vh #be7341,0 1vh 2vh #5b281474;
+}
+#message:has(#room) h1{
+ color:#59772c;font:bold min(6vh,4.6vw)/1.07 Georgia;letter-spacing:-.03em;
+ text-shadow:0 .06em #fff7db,0 .1em #c8905b;rotate:-2deg;
+}
+#message:has(#room) #strap {font-size:clamp(11px,2.3vh,17px);margin:0 0 1.4vh}
+#message:has(#room) #options{gap:1.55vh 0}
+#message:has(#room) #options p{font-size:clamp(11px,2.3vh,19px);color:#773b20}
+#message:has(#room) #options button,#message:has(#room) #resume{
+ display:flex;align-items:center;justify-content:center;gap:.32em;padding:.22em;
+ font-family:Georgia,serif;color:#58301d;
+ background-color:#fff8df;background-image:repeating-linear-gradient(45deg,#7943210c 0 1px,transparent 1px 3px);
+ border:2px solid #fff7dd;
+ box-shadow:0 .4vh #bd8154,0 .7vh 1vh #77432544;
+}
+#message:has(#room) #options button:disabled{opacity:.63;filter:grayscale(.7)}
+#message:has(#room) #options .friend.picked{background-color:#b7e582;box-shadow:0 .4vh #6b8432}
+#message:has(#room) #options .care{display:grid;gap:0;justify-items:center;grid-template-rows:minmax(0,1fr) auto}
+#message:has(#room) #options .care svg{width:auto;height:100%}
+#message:has(#room) #options .care.feed{background-color:#ffd98e}
+#message:has(#room) #options .care.hug{background-color:#ffc4ce}
+#message:has(#room) #options .care.sleep{background-color:#d6cbff}
+#message:has(#room) #options .care.sleep[aria-pressed=true]{background-color:#79639b;color:white}
+#message:has(#room) #resume::after,#message:has(#room) #options .care + button::after{display:none}
+#message:has(#room) #resume {
+ color:white;background-color:#d12a53;box-shadow:0 .5vh #971743,0 .9vh 1.4vh #74361955;
+ font-size:clamp(14px,3.2vh,25px);width:73%;height:clamp(38px,9vh,78px);min-height:0;
+}
+#message:has(#room) :is(#resume,button:not(.care)) .feltIcon{height:1.54em;width:1.54em}
+#message:has(#room) #options button:focus-visible,#message:has(#room) #resume:focus-visible,
+main.gamepad #message:has(#room) button:focus{outline:3px solid white;box-shadow:0 0 0 6px #732e4c}
+#room .careScene .feltIcon{height:100px;width:100px}
+#room .treat{transform-origin:625px 186px}
+@media(prefers-reduced-motion:reduce){#room .treat{transform:translate(-5px,20px)}}
+@media(max-height:460px){
+ #message:has(#room) #options{gap:1.6vh 0}
+ #message:has(#room)>div{padding:10px}
+ #message:has(#room) #options .care{height:17vh}
+ #message:has(#room) #options .friend{height:11vh}
+}
+#message:has(#room) #options .care svg.feltIcon{background:none}
+#room .keepsakes{right:7%;bottom:max(4%,calc(54% - 50vh));width:min(43%,45vw)}
+#room.sleep .keepsakes{filter:brightness(.7) drop-shadow(0 5px 3px #50230077)}
+#room .dreaming{transform:translateY(max(0px,calc(23vw - 46vh)))}
