@@ -2,7 +2,11 @@
 
 ![Startön](cover.jpg)
 
-Startön använder welcome.webp. Bilden och knapparna har gemensamma koordinater. Kör `python tests/title.py` för att prova touch, tangentbord och simulerad handkontroll offline.
+[Startön](../src/wwwroot/welcome.js) består av ett tyghav, fyra hörnöar, en äng, logotypen med Skippy, garn, båt och anka. Knapparna har egna träffytor med bilder från start-keys.webp. [Stilmallen](../src/wwwroot/welcome.css) placerar om lagren när skärmens proportioner ändras. Spelet visas i liggande läge.
+
+[Skippys hem](../src/wwwroot/home.js) använder ett separat tygmotiv med lager för nattning och belöningar. [Ikonerna](../src/wwwroot/icons.js) delar tygmönster och sömmar. Kör `python tests/title.py` för att prova touch, tangentbord och simulerad handkontroll offline och `python tests/home.py` för att prova matning, kramar, nattning och sparade belöningar.
+
+![Skippys hem och pausmenyn](felt.jpg)
 
 Välj bana öppnar sex öar på en gemensam karta. En ö öppnar en egen karta med fyra stora knappar. Tillbaka går en nivå upp. Skippy står vid den senast valda banan.
 

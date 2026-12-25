@@ -19,7 +19,7 @@ function cutouts(sheet,world){
   const xs=line.filter((_,k)=>k%2===0),ys=line.filter((_,k)=>k%2===1);
   const x=Math.min(...xs),y=Math.min(...ys);
   const width=Math.max(...xs)-x,height=Math.max(...ys)-y;
-  const [u,v]=overview?islands[[0,1,2,5,4,3][i]]:[800,450];
+  const [u,v]=overview?islands[[0,1,2,4,5,3][i]]:[800,450];
   const edge=xs.map((a,k)=>((a-x)*100/width).toFixed(2)+'% '+((ys[k]-y)*100/height).toFixed(2)+'%');
   patch.style.cssText=pos([u,v])+';width:calc('+width/8+' * var(--u));aspect-ratio:'+width+'/'+height+
     ';margin-left:calc('+(x-u/2)/8+' * var(--u));margin-top:calc('+(y-v/2)/8+' * var(--u))';
