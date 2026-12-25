@@ -1,0 +1,55 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<main @ref="stage">
+    <canvas aria-label="Skippys kramäventyr"></canvas>
+    <div id="loading">Skippy vaknar…</div>
+    <div id="banner"></div><div id="hud"><span id="score"></span><button id="atlas" aria-label="Välj bana">1·1</button><button id="sound" aria-label="Ljud">♪</button>
+        <button id="slow" aria-label="Slowmotion" aria-pressed="false">1×</button>
+        <button id="pause" aria-label="Pausa">Ⅱ</button>
+    </div>
+    <div id="pad">
+        <button data-key="left" aria-label="Vänster">◀</button>
+        <button data-key="right" aria-label="Höger">▶</button>
+        <button data-key="jump" aria-label="Hoppa"><svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><ellipse cx="10" cy="27" rx="6" ry="9"/><ellipse cx="24" cy="15" rx="7" ry="10"/><ellipse cx="40" cy="15" rx="7" ry="10"/><ellipse cx="54" cy="27" rx="6" ry="9"/><path d="M32 28C20 28 5 51 15 56Q20 59 32 55Q44 59 49 56C59 51 44 28 32 28"/></svg></button>
+    </div>
+    <div id="message" hidden><div><small id="strap"></small><h1></h1><section id="options"></section><button id="resume"></button></div></div>
+</main>
+
+@code {
+    ElementReference stage;
+    IJSObjectReference? module;
+    DotNetObjectReference<App>? self;
+    readonly Level level = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./scene.js");
+        self = DotNetObjectReference.Create(this);
+        await module.InvokeVoidAsync("start", stage, self);
+    }
+
+    [JSInvokable]
+    public void Configure(double[][] items,double[][] logs,double goal,bool stream,double gravity)
+        => level.Configure(items,logs,goal,stream,gravity);
+
+    [JSInvokable]
+    public void Tune(double accel,double brake,double fall,double drag,double glide) => level.Tune(accel,brake,fall,drag,glide);
+
+    [JSInvokable]
+    public double[] Step(double dt, int direction, bool jump, bool reset, bool held) =>
+        level.Advance(dt, direction, jump, reset, held);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module != null)
+        {
+            await module.InvokeVoidAsync("stop");
+            await module.DisposeAsync();
+        }
+        self?.Dispose();
+    }
+}
