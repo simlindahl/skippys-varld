@@ -1,6 +1,12 @@
 using Skippy;
 using System.Text.Json;
 
+if (args is ["--forest", var input, var output])
+{
+    ForestRoute.Check(input, output);
+    return;
+}
+
 const double dt = 1d / 120;
 static Level Track(bool forest = false, double gravity = 1)
 {
