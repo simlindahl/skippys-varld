@@ -431,7 +431,7 @@ export async function start(root, game) {
   // Values are per second. Preferences never change the save file for the adventure.
   const presets={
    Mjuk:[1050,1240,1660,335,150,155,17],
-   Studsig:[1300,1450,1920,400,175,245,18],
+   Studsig:[1300,1700,1920,400,175,245,18],
    Arkad:[1850,2250,2130,560,218,360,29]
   };
   const sliders=[['Acceleration',850,2050,10],['Bromskraft',1050,2500,10],['Fallgravitation',1550,2250,10],['Luftmotstånd',240,650,5],['Svävfart',130,260,5],['Fjäderstyvhet',130,420,5],['Dämpning',14,36,1]];
@@ -1021,10 +1021,12 @@ export async function start(root, game) {
     motion(dt,vx,vy,face,air,glide);
     queued=reset=false;now+=dt;
     // Filter only the camera lead. Input and collision timing stay unchanged.
-    lookAhead+=(vx*.14-lookAhead)*(1-Math.exp(-8*dt));
-    const ideal=x-W*(plan.boss?.45:.37)+(plan.world===0?lookAhead:vx*.14);
+    lookAhead+=(vx*.19-lookAhead)*(1-Math.exp(-8*dt));
+    const ideal=x-W*(plan.boss?.45:.37)+lookAhead;
     const delta=ideal-camX;
-    camX+=Math.sign(delta)*Math.max(0,Math.abs(delta)-24)*(1-Math.exp(-7*dt));
+    const pan=Math.max(0,Math.abs(delta)-24)*(1-Math.exp(-7*dt));
+    // Keep turns near running speed. The mushroom and duck travel faster.
+    camX+=Math.sign(delta)*(ride?pan:Math.min(pan,270*dt));
     camX=Math.max(0,x-W*.75,Math.min(x-W*.19,camX));
     const cam=camX,bx=x-cam;
     const skyWidth=Math.max(W,H*16/9), skyHeight=skyWidth*9/16;
@@ -1093,7 +1095,7 @@ export async function start(root, game) {
     // Keep input immediate. Transfer weight around planted paws before changing silhouette.
     if(!flying){
      drive=clamp(drive+dt*(wantsRun?8:-9));
-     if(wasFlying){settle=.115;run=22/60;drive=1}
+     if(wasFlying){settle=.095;run=22/60;drive=1}
      if(seated){drive=settle=0}
     }
     if(flying&&!wasFlying){
@@ -1116,7 +1118,7 @@ export async function start(root, game) {
     }else if(reach){
      run=(17+5*smooth(1-remaining/.115))/60;
     }else if(landing){
-     run=(22+6*smooth(1-settle/.115))/60;
+     run=(22+6*smooth(1-settle/.095))/60;
      settle=Math.max(0,settle-dt);
     }else if(!flying&&stridePose){
      run=(run+dt*speed)%.6;
@@ -1139,10 +1141,10 @@ export async function start(root, game) {
      const ground=stridePose?runner:idle?resting:bunny;
      const t=.27-land;
      const anticipation=prep>0?.115*smooth(1-prep/.075):0;
-     const rebound=land>0?(.065+.08*impact)*Math.exp(-12*t)*Math.sin(t*32):0;
+     const rebound=land>0?(.052+.068*impact)*Math.exp(-17*t)*Math.sin(t*40):0;
      const weight=idle?.105*smooth(drive/.46):0;
      const launch=takeoff?.079*(1-smooth(flightAge/.105)):0;
-     const squash=compress+Math.max(weight,anticipation)+rebound+launch+
+     const squash=compress+Math.max(weight,anticipation,rebound)+Math.min(0,rebound)+launch+
       (seated?(ride===1?.19*smooth((timer-.235)/.125):.09*Math.sin(timer*8)):0);
      if(stridePose)gallop(frame);else if(seated)bunny.anchor.set(.5,.96);
      const contact=stridePose?plant[frame]:0;
