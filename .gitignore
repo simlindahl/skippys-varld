@@ -1,0 +1,11 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+Web/
+bin/
+obj/
+*.ulf
+*.log
+*.zip
+.env*
