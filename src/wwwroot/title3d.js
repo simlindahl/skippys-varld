@@ -1,3 +1,5 @@
+import {host} from './host.js';
+import {cottage} from './cottage.js';
 import * as THREE from './three.module.js';
 
 // Rounded felt pieces share one material. Bake a whole moving part into a single draw.
@@ -91,6 +93,7 @@ export function makeTitle(canvas,drawToken){
  const key=new THREE.DirectionalLight(0xfff1cc,2.05);
  key.position.set(-4,7,6);
  scene.add(key,new THREE.HemisphereLight(0xfffdf5,0xffc6b5,1.8));
+ const house=cottage(scene),skippy=host(scene);
  const material=new THREE.MeshLambertMaterial({vertexColors:true,map:cloth()});
  const body=felt(material,bug),left=felt(material,wing),right=left.clone();
  const flowers=felt(material,bouquet),daisies=flowers.clone();
@@ -103,24 +106,28 @@ export function makeTitle(canvas,drawToken){
   if(!(w>0&&h>0))return;
   width=810*w/h;
   camera.aspect=w/h;camera.updateProjectionMatrix();
-  const scale=Math.min(1.5,1440/Math.max(w,h));
+  const scale=Math.min(1.5,1280/Math.max(w,h));
   renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
  }
  function draw(t,x=0,y=0){
   const dt=Math.max(0,Math.min(.08,t-last));
   last=t;
   px+=(x-px)*(1-Math.exp(-4*dt));py+=(y-py)*(1-Math.exp(-4*dt));
+  const {load,lean}=skippy.update(t,px,py,width);
+  house.update(t,px,py,load,lean,width);
   const sway=Math.sin(t*1.35);
   for(const [side,obj] of [[-1,flowers],[1,daisies]]){
-   obj.position.set(side*(width*.5-12)-px*18,-407+side*8*sway-py*8,-57);
+   obj.position.set(side*(width*.5-12)*.694-px*13,-281+side*5*sway-py*5,380);
+   obj.scale.setScalar(.51);if(side>0)obj.scale.set(-.46,.46,.46);
    obj.rotation.z=.038*sway+px*.065;
    obj.rotation.y=.12*px+.08*Math.sin(t+side);
   }
   // Alternate a drifting figure eight with a hover beside the book cover.
   const hover=Math.max(0,Math.sin(.57*t))**4;
   const u=t*1.14,travel=1-hover;
-  body.position.set(width*(.085+.038*Math.sin(u)*travel+.019*px),
-    -12+travel*142*Math.sin(u*1.4)+10*Math.sin(3*u)-48*py,46+32*Math.sin(u));
+  body.position.set(width*(.062+.022*Math.sin(u)*travel+.012*px),
+    -12+travel*142*Math.sin(u*1.4)+10*Math.sin(3*u)-48*py,275+25*Math.sin(u));
+  body.scale.setScalar(.68);
   body.rotation.set(.16*Math.sin(u*1.4),.26*Math.cos(u)+.25*px,.25*Math.cos(u)-.1*px);
   const flap=.48+.36*Math.sin(t*15+.3*Math.sin(t))*(1-.65*hover);
   left.rotation.y=flap;right.rotation.y=-flap;
@@ -129,6 +136,7 @@ export function makeTitle(canvas,drawToken){
   drawToken?.(renderer);
  }
  function dispose(){
+  house.dispose();skippy.dispose();
   for(const mesh of [left,flowers,body])mesh.geometry.dispose();
   material.map.dispose();material.dispose();renderer.dispose();
  }

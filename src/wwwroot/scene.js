@@ -8,7 +8,8 @@ const worlds=[
  ['Godislandet','Prinsessan Pudding','Studsa på puddingen','Kolakroken','Kakbacken','Sockervaddsbron'],
  ['Bubbelbukten','Kapten Bläckfis','Lossa tre knutar','Korallrevet','Manetdansen','Pärlströmmen'],
  ['Kuddhimlen','Snarkus Maximus','Väck nallen','Får på vift','Fjäderfallet','Drömflykten'],
- ['Månskensslottet','Muffelmonstret','Ge bort tre hjärtan','Spökparaden','Stjärntrappan','Sista skuttet']
+ ['Månskensslottet','Muffelmonstret','Ge bort tre hjärtan','Spökparaden','Stjärntrappan','Sista skuttet'],
+ ['Kattens dockskåp','Fröken Trassel','Rulla ihop tre garnnystan','Kuddkojan','Garnhissen','Leksaksloftet']
 ];
 // Obstacle centers and heights are shared with the physics engine.
 const routes=[
@@ -49,19 +50,34 @@ const encore=[
  [[495,120],[245,148],[485,-95]],[[510,-92],[420,105],[164,168]],
  [[470,-97],[380,108],[164,155],[164,180]]
 ];
-const dollhouse=20;
-export function design(n,replay=false){
- if(n===dollhouse){
-  // Three play areas. Each kitten sits over a low, fixed obstacle.
-  const obstacles=[[710,78],[1250,92],[1710,108],[2170,82,72,4.2],
-   [2820,104],[3250,84],[3414,142],[3910,94],[4450,88,84,3.8],
-   [5020,92],[5184,150],[5740,96,80,3.6],[6230,108],[6690,94]];
-  const stars=[[1250,270],[3910,276],[6230,296]];
-  const items=[[425,125],[2460,154],[4730,155],[7020,141]];
-  for(const [x,h] of obstacles)if(!stars.some(([p])=>p===x))items.push([x,211+h]);
-  return {bonus:true,world:1,part:0,boss:false,arena:0,stream:false,obstacles,goal:7310,
-   items,stars,gravity:.92,name:'Kattens dockskåp'};
+const dollhouse=20, lastLevel=worlds.length*4-1;
+const friendArt=w=>w===5?'kitten':'pal'+w;
+const roomRoutes=[
+ [[710,78],[1250,92],[1710,108],[2170,82,72,4.2],[2820,104],[3250,84],[3414,142],[3910,94],[4450,88,84,3.8],[5020,92],[5184,150],[5740,96,80,3.6],[6230,108],[6690,94]],
+ [[720,82],[1210,98,60,4],[1740,116],[1904,162],[2450,91,85,3.9],[3010,93],[3410,98],[3574,154],[4090,99],[4600,94,83,3.6],[5150,110],[5314,156],[5830,82,88,3.5],[6380,116],[6850,107],[7014,169]],
+ [[690,78],[1140,92],[1304,154],[1810,105],[2310,95,84,3.5],[2810,117],[2974,169],[3490,112],[3990,98,81,3.4],[4510,108],[4674,160],[5170,105,73,3.2],[5660,92],[5824,146],[5988,180],[6500,116],[6990,92,85,3.3],[7490,139]],
+ [[690,95],[1170,108],[1334,165],[1860,98,86,3.4],[2400,112],[2564,165],[3080,90,90,3.3]]
+];
+function roomPlan(part,replay){
+ const boss=part===3,obstacles=roomRoutes[part].map(p=>p.slice());
+ const end=()=>obstacles.at(-1)[0];
+ if(replay)obstacles.push([end()+520,101,70,3.5],[end()+1030,104],[end()+1194,166]);
+ const arena=boss?end()+340:0,goal=boss?arena+1030:end()+620;
+ const stars=[],items=[];
+ if(!boss){
+  const perches=[[1,7,12],[2,8,13],[3,9,15]][part];
+  items.push([425,125]);
+  obstacles.forEach(([x,h],i)=>{
+   if(perches.includes(i))stars.push([x,h+180]);
+   else items.push([x,h+211]);
+  });
+  items.push([goal-290,141]);
  }
+ return {room:true,world:5,part,boss,arena,stream:false,obstacles,goal,
+  items,stars,gravity:.92,name:worlds[5][boss?1:part+3]};
+}
+export function design(n,replay=false){
+ if(n>=dollhouse)return roomPlan(n-dollhouse,replay);
  const world=Math.floor(n/4),part=n%4,boss=part===3,index=world*3+part;
  const stream=!boss&&[0,2,5,7,9,11,13,14].includes(index);
  const obstacles=boss?[]:routes[index].map(p=>p.slice());
@@ -204,7 +220,7 @@ export async function start(root, game) {
   }
 
   const profileKey='skippy.v1';
-  let save={at:0,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
+  let save={at:0,catOpen:dollhouse,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
   try{Object.assign(save,JSON.parse(localStorage.getItem(profileKey)||'{}'))}catch{}
   let storageOK=true;
   function persist(){try{localStorage.setItem(profileKey,JSON.stringify(save))}catch{storageOK=false}}
@@ -213,9 +229,9 @@ export async function start(root, game) {
   let audioCtx,musicGain,tone,creekGain,brook,playing=false;
   const clips={},voices=new Set();
   let victoryTime=0,strideBeat=-1,lastPickup=-10,chime=0,won=false;
-  const themes=['meadow','candy','bubble','pillow','moon'];
-  const bosses=['hiccup','pudding','octopus','snore','muffel'];
-  function themeFor(plan){return plan.bonus?"kittens.mp3":(plan.boss?bosses:themes)[plan.world]+'.mp3'}
+  const themes=['meadow','candy','bubble','pillow','moon','kittens'];
+  const bosses=['hiccup','pudding','octopus','snore','muffel','yarn'];
+  function themeFor(plan){return (plan.boss?bosses:themes)[plan.world]+'.mp3'}
   const music=new Audio();
   music.loop=true;music.preload='metadata';
   async function loadClip(name,url){
@@ -350,12 +366,12 @@ export async function start(root, game) {
   let page=0,menuIndex=0,menuButtons=[],navHeld=0;
   const count=m=>m.toString(2).split('1').length-1;
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-  const layouts=Array.from({length:21},(_,i)=>design(i,true));
+  const layouts=Array.from({length:lastLevel+1},(_,i)=>design(i,true));
   const logs=Array.from({length:Math.max(...layouts.map(l=>l.obstacles.length))},()=>sprite('f-props')),flag=sprite('flag');
   const collectibles=Array.from({length:Math.max(...layouts.map(l=>l.items.length+l.stars.length))},()=>sprite('heart'));
   const pal=sprite('pal0'),target=sprite('heart'),guide=new PIXI.Graphics();
   pal.anchor.set(.5,1);target.anchor.set(.5);app.stage.addChild(guide);
-  const friends=Array.from({length:5},(_,i)=>{const a=sprite('pal'+i);a.visible=false;a.anchor.set(.5,1);return a});
+  const friends=Array.from({length:worlds.length},(_,i)=>{const a=sprite(friendArt(i));a.visible=false;a.anchor.set(.5,1);return a});
   const partyHearts=Array.from({length:8},()=>{
    const s=sprite('heart');s.visible=false;s.anchor.set(.5);return s;
   });
@@ -364,7 +380,7 @@ export async function start(root, game) {
    for(let i=0;i<n;i++)particles.push({x,y,vx:Math.random()*450-225,vy:-80-Math.random()*360,t:.6+Math.random()*.5,color:colors[i%5]});
   }
   function hud(){
-   if(plan.bonus){
+   if(plan.room&&!plan.boss){
     $('#score').innerHTML='<img alt="Hjärtan" src="heart.webp">'+tally+'/'+plan.items.length+' <img alt="Kattungar" src="kitten.webp">'+count(starMask)+'/3';
     return;
    }
@@ -377,42 +393,43 @@ export async function start(root, game) {
   function select(n){
    for(const s of partyHearts)s.visible=false;
    chapter=captionUntil=0;bubblePopped=false;
-   friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[19]);
+   friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[n>=dollhouse?lastLevel:19]);
    stopSound();won=false;lastPickup=-10;
    const track=themeFor(plan);
    if(music.getAttribute('src')!==track){music.src=track}
-   if(!plan.bonus){save.at=n;persist()}
+   save.at=n;persist()
    game.invokeMethod('Configure',plan.items,plan.obstacles,plan.goal,plan.stream,plan.gravity);
    arenaTime=0;bannerDone=false;reset=true;run=28/60;tally=starMask=bossHits=levelTime=celebration=previous=oldVy=oldRide=0;
    particles.length=0;cool=.45;springFired=wasRiding=false;lastDuck=2500;returnTime=0;
    const w=plan.world;
-   sky.texture=tex[plan.bonus?'dollhouse':w?'world'+w:'f-sky'];
-   shore.visible=!plan.bonus;rug.visible=!!plan.bonus;
-   const inForest=w===0&&!plan.bonus;
-   root.dataset.world=plan.bonus?'dollhouse':String(w);
+   sky.texture=tex[plan.room?'dollhouse':w?'world'+w:'f-sky'];
+   shore.visible=!plan.room;rug.visible=!!plan.room;
+   const inForest=w===0&&!plan.room;
+   root.dataset.world=plan.room?'dollhouse':String(w);
    if(light)for(const pose of [runner,resting,bunny,flight])pose.filters=inForest?[light]:null;
    clouds.forEach(s=>s.visible=w===3);
-   cap.texture=tex[w?'prop'+(w+4):'mushroom'];
-   logs.forEach((s,i)=>{s.visible=i<plan.obstacles.length;s.texture=tex[plan.bonus?(i<4?'prop3':i<9?'prop5':'prop4'):w?'prop'+w:'feltLog']});
-   pal.texture=tex['pal'+w];pal.visible=target.visible=plan.boss;flag.visible=!plan.boss;
+   cap.texture=tex[plan.room?'prop5':w?'prop'+(w+4):'mushroom'];
+   logs.forEach((s,i)=>{s.visible=i<plan.obstacles.length;s.texture=tex[plan.room?['prop3','prop5','prop4'][(Math.floor(i/4)+plan.part)%3]:w?'prop'+w:'feltLog']});
+   pal.texture=tex[friendArt(w)];pal.visible=target.visible=plan.boss;flag.visible=!plan.boss;
    for(const s of collectibles)s.visible=false;
    hearts=[...plan.items,...plan.stars].map(([x,y],i)=>{
-    const s=collectibles[i];s.visible=true;s.texture=i<plan.items.length?tex.heart:plan.bonus?tex.kitten:tex.pal5;
+    const s=collectibles[i];s.visible=true;s.texture=i<plan.items.length?tex.heart:plan.room?tex.kitten:tex.pal5;
     return {x,y,s,hit:null};
    });
-   $('#atlas').textContent=plan.bonus?'♥':(w+1)+'·'+(plan.part+1);
-   $('#banner').textContent=plan.name+(plan.bonus?' · Hitta tre kattungar':plan.boss?' · '+worlds[w][2]:'');
+   $('#atlas').textContent=(w+1)+'·'+(plan.part+1);
+   $('#banner').textContent=plan.name+(plan.room&&!plan.boss?' · Hitta tre kattungar':plan.boss?' · '+worlds[w][2]:'');
    hud();
   }
   function completed(){
-   if(plan.bonus){
+   save.done[level]=true;
+   // The former bonus remains independently accessible without opening earlier worlds.
+   if(plan.room){
     save.kittens=Math.max(save.kittens||0,count(starMask));
-    persist();change('win');return;
-   }
-   save.done[level]=true;save.open=Math.max(save.open,Math.min(19,level+1));
+    save.catOpen=Math.max(save.catOpen,Math.min(lastLevel,level+1));
+   }else save.open=Math.max(save.open,Math.min(19,level+1));
    save.hearts[level]=Math.max(tally,save.hearts[level]||0);
    save.stars[level]=Math.max(count(starMask),save.stars[level]||0);
-   save.at=Math.min(19,level+1);persist();change('win');
+   save.at=Math.min(lastLevel,level+1);persist();change('win');
   }
   // Light parallax effects make each place readable even before the first jump.
   function atmosphere(w,cam){
@@ -479,6 +496,22 @@ export async function start(root, game) {
     if(w===2){tx=[435,760,310][Math.min(2,k)];ty=245+Math.sin(t*2)*75}
     if(w===3){tx=555+220*Math.sin(t*1.25);ty=235+65*Math.cos(t*2.5)}
     if(w===4){tx=[440,650,836][Math.min(k,2)];ty=275+60*Math.sin(t*2)}
+    if(w===5){
+     // The strand shortens after each jump. The last ball rolls towards the cat.
+     tx=[350,650,475][Math.min(2,k)]+58*Math.sin(t*1.6);
+     ty=244+47*Math.sin(t*2.7);
+     if(!celebration){
+      const yarn=[0xfa5b85,0x6979cb,0xea9854][k];
+      const px=offset+tx-cam,py=floor-ty;
+      guide.moveTo(offset+bx-cam-57,floor-100).quadraticCurveTo(px+80,floor+49,px,py)
+       .stroke({color:yarn,width:6,cap:'round'});
+      guide.circle(px,py,43).fill(yarn);
+      for(let j=-2;j<=2;j++){
+       guide.moveTo(px-30,py+18+j*8).quadraticCurveTo(px,py+29+j*7,px+31,py-16+j*8)
+        .stroke({color:0xffe6c6,width:3,alpha:.8});
+      }
+     }
+    }
     tx+=offset;
     if(w===2){
      for(let i=0;i<3;i++){
@@ -495,6 +528,7 @@ export async function start(root, game) {
     pal.position.set(offset+bx-cam,floor+9);pal.width=(w===1?300:330)*(1+pulse);pal.height=h*(1-pulse);
     pal.rotation=.045*Math.sin(t*3);
     if(w===1)tx=offset+bx;
+    target.alpha=w===5?0:1;
     target.visible=!celebration&&(w!==0||(!bubblePopped&&!cool));
     if(w===0&&target.visible){
      guide.circle(tx-cam-21,floor-ty-24,9).fill(0xffffff);
@@ -517,7 +551,7 @@ export async function start(root, game) {
      if(x>=offset&&!cool&&air&&y>65&&Math.abs(tx-x)<reach&&Math.abs(y+115-ty)<150){
       bossHits++;bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
       if(bossHits===3){
-       celebration=w===0?3.6:level===19?3.7:1.65;
+       celebration=w===0?3.6:level===lastLevel?3.7:1.65;
        if(w===0){hugFrom=offset+bx;caption('Kramkalaset')}
        burst(x,260,65);
       }
@@ -525,14 +559,14 @@ export async function start(root, game) {
     }
    }
    if(celebration){
-    if(!plan.boss)pal.texture=tex[plan.bonus?'prop4':plan.world?'prop'+(plan.world+4):'duck'];
+    if(!plan.boss)pal.texture=tex[plan.room?'prop4':plan.world?'prop'+(plan.world+4):'duck'];
     pal.visible=true;pal.position.set(x+face*115-cam,floor+5);
-    if(level===19)friends.forEach((s,i)=>{
+    if(level===lastLevel)friends.forEach((s,i)=>{
       s.visible=true;s.width=s.height=Math.min(154,W/6);
-      s.position.set(W*(.11+i*.195),floor-240-42*Math.abs(Math.sin(now*5+i)));
+      s.position.set(W*(i+.5)/friends.length,floor-240-42*Math.abs(Math.sin(now*5+i)));
     });
     pal.width=pal.height=220+Math.sin(now*11)*11;
-    target.visible=true;target.texture=tex.heart;target.width=target.height=99+12*Math.sin(now*8);
+    target.alpha=1;target.visible=true;target.texture=tex.heart;target.width=target.height=99+12*Math.sin(now*8);
     target.position.set(x-cam+face*62,floor-250+Math.sin(now*6)*6);
     if(level===3){
      const age=3.6-celebration,approach=smooth((age-.28)/1.02);
@@ -558,7 +592,7 @@ export async function start(root, game) {
     celebration-=dt;if(celebration<=0){celebration=0;completed()}
    }
    if(save.style){
-    const hue=[0,0xff4d85,0x60dcff,0xffb912,0xc990ff,0xfff0a2][save.style];
+    const hue=[0,0xff4d85,0x60dcff,0xffb912,0xc990ff,0xfff0a2,0xf77e56][save.style];
     if(Math.random()<dt*12)particles.push({x:x-face*65,y:y+72,vx:-face*23,vy:-90,t:.42,color:hue});
    }
    for(let i=particles.length-1;i>=0;i--){
@@ -910,15 +944,7 @@ export async function start(root, game) {
     <use href="#closedEyes" fill="url(#nap)" opacity=".36"/>
     <path d="M1062 340Q1068 351 1083 340 M1134 357Q1150 374 1177 353" stroke="#48311b" stroke-width="6" stroke-linecap="round" fill="none"/>
    </g>
-   <g class="helloPaw" fill="url(#fur)">
-    <path id="arm" d="M1045 427Q1005 402 974 407C964 398 944 372 951 345Q959 324 974 330Q987 314 1002 330Q1024 328 1027 356Q1028 377 1048 408Z"/>
-    <g fill="#f5898a">
-     <ellipse cx="966" cy="353" rx="8" ry="11"/><ellipse cx="986" cy="343" rx="8" ry="11"/><ellipse cx="1007" cy="351" rx="8" ry="11"/>
-     <path d="M992 399C950 373 977 352 990 370C1009 346 1030 379 992 399"/>
-    </g>
-    <use href="#arm" opacity=".23" fill="url(#nap)"/>
-   </g>
-   ${Array.from({length:16},(_,i)=>`<circle class="speck" fill="url(#glow)" cx="${380+i*73%316}" cy="${156+i*107%420}" r="${4+i%6}" style="animation-delay:-${i*.71}s"/>`).join('')}`;
+   `;
   message.prepend(greeting);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let passage,signature;
@@ -979,14 +1005,14 @@ export async function start(root, game) {
    if(message.hidden){document.activeElement?.blur();return}
    const area=$('#options'),primary=$('#resume'),strap=$('#strap'),title=$('h1');
    message.className=next;area.replaceChildren();primary.hidden=false;
-   message.style.backgroundImage=['title','home','final'].includes(next)?'url("'+src('home')+'")':'';
+   message.style.backgroundImage=next==='title'?'url("cottage.webp")':['home','final'].includes(next)?'url("'+src('home')+'")':'';
    title.textContent='Paus';strap.textContent=plan.name;
    primary.textContent='Fortsätt ▶';primary.onclick=()=>change('play');
    function button(label,act,disabled=false){
     const b=document.createElement('button');b.innerHTML=label;b.disabled=disabled;b.onclick=act;area.append(b);return b
    }
    function play(n){select(n);change('play')}
-   function map(){page=plan.bonus?Math.floor(save.at/4):plan.world;change('map')}
+   function map(){page=plan.world;change('map')}
    function shortcuts(){
     button('<img alt="" src="idle.webp"><span>Skippys hem</span>',()=>change('home')).className='toHome';
     button('<img alt="" src="flag.webp"><span>Välj bana</span>',map).className='toMap';
@@ -1024,23 +1050,21 @@ export async function start(root, game) {
      <path class="love" stroke="#fff1c8" stroke-width="5" fill="#ed4968" d="M176 35C134 12 165 -4 176 12C193 -6 215 18 176 35Z"/>
     </svg>`;
     strap.textContent='Det stora kramäventyret';
-    primary.textContent=save.open?'Fortsätt ▶':'Spela ▶';
+    primary.textContent=save.open||save.at?'Fortsätt ▶':'Spela ▶';
     primary.onclick=()=>{enterStory();play(save.at)};
-    const bonus=button('<img alt="" src="kitten.webp"><span>Kattens dockskåp</span>',()=>play(dollhouse));
-    bonus.className='dollChoice';
     shortcuts();
     if(adult)button('Hattar',()=>change('closet'));
    }else if(next==='map'){
-    message.style.backgroundImage=page?'url("'+src('world'+page)+'")':
+    message.style.backgroundImage=page?'url("'+src(page===5?'dollhouse':'world'+page)+'")':
       'url("'+src('hills')+'"),url("'+src('f-sky')+'")';
-    title.textContent=worlds[page][0];strap.textContent='VÄRLD '+(page+1)+' / 5';
-    button('‹',()=>{page--;change('map')},page===0).setAttribute('aria-label','Föregående värld');
+    title.textContent=worlds[page][0];strap.textContent='VÄRLD '+(page+1)+' / '+worlds.length;
+    button('‹',()=>{page=(page+worlds.length-1)%worlds.length;change('map')}).setAttribute('aria-label','Föregående värld');
     for(let i=0;i<4;i++){
      const n=page*4+i;
-     const b=button((i===3?'<img alt="Vän" src="'+src('pal'+page)+'">':i+1)+(save.done[n]?' ✓':''),
-       ()=>play(n),n>save.open);b.title=design(n).name;b.setAttribute('aria-label',b.title);if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
+     const b=button((i===3?'<img alt="Vän" src="'+src(friendArt(page))+'">':i+1)+(save.done[n]?' ✓':''),
+       ()=>play(n),n>(page===5?save.catOpen:save.open));b.title=design(n).name;b.setAttribute('aria-label',b.title);if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
     }
-    button('›',()=>{page++;change('map')},page===4).setAttribute('aria-label','Nästa värld');
+    button('›',()=>{page=(page+1)%worlds.length;change('map')}).setAttribute('aria-label','Nästa värld');
     primary.textContent='Tillbaka';primary.onclick=back;
    }else if(next==='closet'){
     title.textContent='Hattlådan';
@@ -1060,21 +1084,16 @@ export async function start(root, game) {
     primary.textContent='Spela igen ▶';primary.onclick=()=>play(0);
    }else if(next==='home'||next==='final'){
     title.textContent=next==='home'?'Skippys hem':'Alla får en kram!';
-    strap.textContent='♥ '+sum(save.hearts)+'   ★ '+sum(save.stars)+'   ·   '+Object.keys(save.done).length+'/20';
+    strap.textContent='♥ '+sum(save.hearts)+'   ★ '+sum(save.stars)+'   ·   '+Object.keys(save.done).length+'/'+(lastLevel+1);
     furnish(message,button,save,persist,worlds,back,()=>change('closet'));
     primary.textContent='Till banorna';primary.onclick=map;
-   }else if(next==='win'&&plan.bonus){
-    title.textContent=count(starMask)===3?'Alla tre är hemma!':'Heja Junie!';
-    strap.textContent='Kattungar '+count(starMask)+' / 3   ·   ♥ '+tally+' / '+plan.items.length;
-    button('Spela igen ↻',()=>play(dollhouse));
-    primary.textContent='Huvudmeny';primary.onclick=()=>change('title');
    }else if(next==='win'){
     title.textContent=level===3?'Kramkalaset ♥':plan.boss?'En ny vän!':'Heja Junie!';
-    strap.textContent=plan.boss?worlds[plan.world][1]:'♥ '+tally+' / '+plan.items.length+'    ★ '+count(starMask)+' / 3';
-    if(adult&&plan.boss)button('<img alt="Vän" src="'+src('pal'+plan.world)+'">',()=>change('home'));
+    strap.textContent=plan.boss?worlds[plan.world][1]:plan.room?'Kattungar '+count(starMask)+' / 3   ·   ♥ '+tally+' / '+plan.items.length:'♥ '+tally+' / '+plan.items.length+'    ★ '+count(starMask)+' / 3';
+    if(adult&&plan.boss)button('<img alt="Vän" src="'+src(friendArt(plan.world))+'">',()=>change('home'));
     if(adult){button('Igen ↻',()=>play(level));button('Banor',map)}
-    primary.textContent=level===19?'Kramkalas ♥':'Nästa ▶';
-    primary.onclick=()=>level===19?change('final'):play(level+1);
+    primary.textContent=level===lastLevel?'Kramkalas ♥':'Nästa ▶';
+    primary.onclick=()=>level===lastLevel?change('final'):play(level+1);
 
    }
    if(!storageOK)strap.textContent+=' · Sparas bara här och nu';
@@ -1324,9 +1343,9 @@ export async function start(root, game) {
     camX=Math.max(0,x-W*.75,Math.min(x-W*.19,camX));
     const cam=camX,bx=x-cam;
     const skyWidth=Math.max(W,H*16/9), skyHeight=skyWidth*9/16;
-    if(plan.bonus){
-     const zoom=1.15;
-     place(sky,(W-skyWidth*zoom)*clamp(x/plan.goal),0,skyWidth*zoom,skyHeight*zoom);
+    if(plan.room){
+     const zoom=[1.15,1.28,1.18,1.32][plan.part];
+     place(sky,(W-skyWidth*zoom)*(plan.part%2?1-clamp(x/plan.goal):clamp(x/plan.goal)),0,skyWidth*zoom,skyHeight*zoom);
      rug.clear().rect(0,floor,W,H).fill(0xd099c0);
     }else if(plan.world!==0){
      place(sky,(W-skyWidth)*.88,0,skyWidth,skyHeight);
@@ -1348,7 +1367,7 @@ export async function start(root, game) {
     place(flag,plan.goal+15-cam-46,floor-282,260,300);
     hearts.forEach(({x:hx,y:hy,s},i)=>{
      const h=hearts[i],j=i-plan.items.length,star=j>=0;
-     const hit=star?Math.abs(x-hx)<105&&Math.abs(y+120-hy)<(plan.bonus?134:104):mask&(1<<i);
+     const hit=star?Math.abs(x-hx)<105&&Math.abs(y+120-hy)<(plan.room?134:104):mask&(1<<i);
      if(h.hit===null&&hit){
        h.hit=now;if(star)starMask|=1<<j;else tally++;
        prizeAge=0;
@@ -1358,10 +1377,10 @@ export async function start(root, game) {
      const pull=smooth(1-Math.hypot(x-hx,y+115-hy)/175)*.35;
      hx+=(x-hx)*pull;hy+=(y+115-hy)*pull;
      s.alpha=1-a;
-     const w=(star?(plan.bonus?124:64):100)+5*Math.sin(now*5+i)+a*47;
-     s.rotation=plan.bonus&&star?.09*Math.sin(now*4+i):0;
+     const w=(star?(plan.room?124:64):100)+5*Math.sin(now*5+i)+a*47;
+     s.rotation=plan.room&&star?.09*Math.sin(now*4+i):0;
      place(s,hx-cam-w/2,floor-hy-w/2+Math.sin(now*3+i)*6-a*85,w,w);
-     if(plan.bonus&&star&&a===1){
+     if(plan.room&&star&&a===1){
       s.alpha=1;const rank=count(starMask&((1<<j)-1));
       const size=celebration?80:62;
       const left=Math.max(3,bx-128-rank*67),center=left+cam+size/2;

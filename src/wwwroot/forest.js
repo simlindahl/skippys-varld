@@ -123,7 +123,7 @@ export function forest(stage,shore,tex,sky){
  const motes=pool(back,PIXI.Texture.WHITE,32);
  const wrap=(v,p)=>((v%p)+p)%p;
  return (plan,cam,w,h,floor,x,y,vx,time,dt,landed,impact,reset,party=false)=>{
-  back.visible=front.visible=shade.visible=path.visible=plan.world===0&&!plan.bonus;
+  back.visible=front.visible=shade.visible=path.visible=plan.world===0&&!plan.room;
   if(!back.visible)return;
   // Extend only the plain left part of the fabric on ultrawide screens.
   const scale=Math.max(h*.91/992,w/2240);

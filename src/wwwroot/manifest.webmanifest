@@ -1,6 +1,6 @@
 {
   "name": "Skippys Värld", "short_name": "Skippy",
-  "description": "Hjälp Skippy att hitta alla sina vänner i fem mjuka sagovärldar.",
+  "description": "Hjälp Skippy att hitta alla sina vänner i sex mjuka sagovärldar.",
   "lang": "sv", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
   "background_color": "#234332", "theme_color": "#234332",
   "categories": ["games","kids"],

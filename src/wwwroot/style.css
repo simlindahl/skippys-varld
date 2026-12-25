@@ -105,8 +105,6 @@ body:not(.adult) #resume{min-width:145px;min-height:56px}
 #pad button svg,#hud button svg,main img{pointer-events:none;-webkit-user-drag:none}
 @media(prefers-reduced-motion:reduce){#pad.controller-active{transition:none}}
 main.gamepad #message button:focus,main.gamepad #motion :is(button,input):focus{outline:4px solid #663764;outline-offset:3px;box-shadow:0 0 0 8px #fff9db,0 8px 15px #341c4240;z-index:2;position:relative;scroll-margin:12px}
-#message.title #options .dollChoice{display:flex;align-items:center;gap:8px;background:#ffe0ef;color:#743555;height:clamp(42px,8vh,64px);font-size:clamp(13px,3vh,17px)}
-#message.title .dollChoice img{width:36px;height:100%;object-fit:contain}
 @media(max-height:390px){#message.title h1{font-size:34px;margin-bottom:6px}#message.title>div{margin-bottom:4vh;padding:10px}#message.title #options{margin-bottom:8px}}
 #message.title #options,#message.pause #options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
 #message.title #options>*{grid-column:span 6;justify-self:center}
@@ -233,14 +231,13 @@ main[data-world] #banner {
   order:1; display:flex; flex-wrap:nowrap; margin:5vh 0 0;
   gap:clamp(9px,2.4vh,24px); width:100%;
 }
-#message.title #options button:is(.toMap,.toHome,.dollChoice) {
+#message.title #options button:is(.toMap,.toHome) {
   display:grid;place-items:center;gap:0;grid-template-rows:minmax(0,1fr) auto;
   width:30%;height:clamp(64px,17vh,140px);padding:5px 0 7px;
   border-radius:32%;font-size:clamp(10px,min(1.23vw,2.25vh),19px);
   box-shadow:0 5px #7f4426,0 9px 10px #52240955;
 }
 #message.title #options button img {width:83%;height:100%;min-height:0;object-fit:contain}
-#message.title .dollChoice span {max-width:95%;line-height:1}
 #message:is(.pause,.map,.home,.closet,.win,.final)>div {
   background:repeating-linear-gradient(45deg,#c6812410 0 1px,transparent 1px 4px),#fff6d8;
   box-shadow:0 12px #9f6039,0 20px 34px #4f290d55;
@@ -291,7 +288,7 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
 #message.home #options p {font-size:clamp(12px,2.3vh,19px)}
 @media(max-height:460px){
  #message.title #resume::after {transform:scale(.85)}
- #message.title #options button:is(.toMap,.toHome,.dollChoice){height:21vh}
+ #message.title #options button:is(.toMap,.toHome){height:21vh}
  #message.home #options button:has(img){min-width:0}
 }
 
@@ -299,37 +296,15 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
 .passage {
   position:absolute; inset:0; pointer-events:none; z-index:4;
   background:center/cover no-repeat;
-  /* Door centre in the 16:9 illustration, corrected for horizontal cropping. */
-  transform-origin:calc(50% - max(13vw,23.11vh)) 50%;
+  /* Follow the window on the left of the sofa. */
+  transform-origin:calc(50% - max(21vw,37.33vh)) 50%;
 }
-@media(prefers-reduced-motion:no-preference) {
-  #message.title #greeting {display:block}
-  #message.title #greeting .lids {transform-origin:1125px 353px;animation:wink 5.7s 1s infinite both}
-  #greeting .helloPaw {transform-origin:1012px 410px;animation:wave 2.1s 1.15s both}
-  #greeting .speck {animation:mote 6s ease-in-out infinite}
-}
-@keyframes wink {
-  0%,3.6%,100% {transform:scaleY(0)}
-  1.2%,2.4% {transform:scaleY(1)}
-}
-@keyframes wave {
-  0%,100% {transform:rotate(-51deg) scale(.25);opacity:0}
-  13%,88% {opacity:1}
-  23%,55% {transform:rotate(-12deg)}
-  39%,71% {transform:rotate(10deg)}
-}
-@keyframes mote {
-  0%,100% {opacity:0}
-  45% {opacity:.85}
-  100% {transform:translate(30px,-73px)}
-}
-
 /* The room and its souvenirs stay behind the menu and never catch input. */
 #room,#room .careScene {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #room {transition:background .45s}
 #room.sleep {background:#24154799}
 #message:has(#room.sleep) #greeting {display:block}
-#message:has(#room.sleep) #greeting :is(.helloPaw,.speck) {display:none}
+
 #room .careScene>g {visibility:hidden}
 #room.feed .treat,#room.hug .cuddle,#room.sleep .dreaming {visibility:visible}
 #room .treat {transform-origin:1098px 394px}
@@ -349,7 +324,7 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
 @keyframes happyHop {50%{translate:0 -16%}}
 .keepsakes {position:absolute;bottom:2vh;right:2vw;width:min(48vw,82vh);aspect-ratio:3;filter:drop-shadow(0 5px 3px #50230077)}
 .keepsakes>* {position:absolute;bottom:0}
-.keepsakes img[class^=pal] {left:20%;bottom:21%;max-height:74%;object-fit:contain;object-position:bottom}
+.keepsakes img[class]:not([class^=hat]) {left:20%;bottom:21%;max-height:74%;object-fit:contain;object-position:bottom}
 .keepsakes img[class^=hat] {left:46%;bottom:15%;max-height:42%;object-fit:contain}
 .bench {width:39%;left:19%;height:25%;border-radius:26%;background:linear-gradient(#ffbd9b 8%,#bb564b 70%);border:2px solid #ffd783;box-shadow:inset 0 -7px #843940;outline:1px dashed #fff9bb;outline-offset:-5px}
 .ball {left:14%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 26%,#fff9,transparent 35%,#670b3644 70%),repeating-linear-gradient(45deg,#fc8d7e 0 23%,#ffe8b5 23% 43%);border:1px solid #fcc087;z-index:1}
@@ -361,7 +336,7 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
 #message:has(#room) h1 {margin-bottom:1vh}
 #message:has(#room) #options {display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1.6vh 0;margin:0 0 1.8vh}
 #message:has(#room) #options button {grid-column:span 15;width:92%;justify-self:center;height:clamp(36px,7vh,56px);font-size:clamp(12px,2.5vh,19px)}
-#message:has(#room) #options .friend {grid-column:span 6;width:92%;height:min(7vw,12vh);min-width:0;border-radius:40%}
+#message:has(#room) #options .friend {grid-column:span 5;width:92%;height:min(7vw,12vh);min-width:0;border-radius:40%}
 #message:has(#room) #options .friend img {min-height:0;object-fit:contain;width:90%;height:100%}
 #message:has(#room) #options p {grid-column:1/-1;margin:0}
 #message:has(#room) #options .care {grid-column:span 10;grid-template-rows:minmax(0,1fr) auto;height:clamp(56px,14vh,130px);border-radius:28%;padding:5px;background:#ffe6a1}
