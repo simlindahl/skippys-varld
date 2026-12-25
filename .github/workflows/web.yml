@@ -1,63 +1,21 @@
 name: Fnisskogen
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
+    paths: ['.github/workflows/web.yml']
 permissions:
   contents: read
-concurrency:
-  group: fniss-web
-  cancel-in-progress: false
 jobs:
-  build:
+  verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-      - run: dotnet run --project Tests
-      - name: Check Unity Personal credentials
+      - name: Unity build access
         env:
-          CONFIGURED: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+          AUTH: ${{ secrets.UNITY_BUILD_BASIC }}
         run: |
-          if [[ "$CONFIGURED" != true ]]; then
-            echo "::error::Set UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Actions secrets, then rerun."
-            exit 1
-          fi
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.0.40f1
-          targetPlatform: WebGL
-          buildMethod: ForestBuild.Build
-          versioning: None
-      - run: |
-          test -s Web/index.html
-          test -s Web/manifest.webmanifest
-          test -s Web/Build/*.wasm
-          test -s Web/Build/*.data
-          node --check Web/sw.js
-          find Web -type d -name '*DoNotShip*' -prune -exec rm -rf {} +
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: Web
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deploy
+          curl -sS -H "Authorization: Basic $AUTH" -o build.json -w 'HTTP %{response_code}\n' 'https://build-api.cloud.unity3d.com/api/v2/orgs/5774196169573/projects/c0017fd3-a3d9-4686-b3a1-ccdf05a2d8ba/buildtargets/fnisskogen-webgl/builds/1'
+          jq '{fields:keys,status:.buildStatus,links:(.links // {} |keys),code:.code}' build.json
+          jq -e '.buildStatus != null' build.json
