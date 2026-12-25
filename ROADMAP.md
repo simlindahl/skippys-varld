@@ -1,6 +1,6 @@
 # Skippys värld · Utvecklingsplan
 
-**Nästa steg är etapp 8.** Verifiera helheten på fysisk surfplatta och följ ett barnlett speltest.
+**Etapp 8 pågår.** Se [tekniska resultat och återstående kontroller](tests/VERIFICATION.md) och [kort checklista för speltestet](tests/PLAYTEST.md).
 
 Målet är ett välpolerat indiespel som ett litet barn kan styra själv. Spelet får vara generöst med tajmingen. Spelaren ska själv utlösa hopp, svampstuds och färder med ankan. Vi behåller Blazor WebAssembly och PixiJS.
 
