@@ -1,20 +1,19 @@
 # Omslaget och Skippys kroppsspråk
 
-![Startmenyn i 1152 × 720](cover.jpg)
+![Välj bana öppnar sex öar på en gemensam karta. En ö öppnar en egen karta med fyra stora knappar. Tillbaka går en nivå upp. Skippy står vid den senast valda banan.
 
-## Stugan och Skippy
+![Världskarta](map.jpg)
 
-[Stugan](../src/wwwroot/cottage.js) bygger fönster, landskap, väggar, prydnader och fåtölj som geometri. [Skippy](../src/wwwroot/host.js) har ett eget lager med 21 leder. Rörelserna styrs i figurens lokala koordinater. Öronen följer huvudets rörelse med fördröjning. När hon vinkar och kramar hjärtat skickar figuren belastning och lutning till dynan varje bildruta. Dynan behöver alltså ingen egen kopia av koreografin.
+[atlas.js](../src/wwwroot/atlas.js) placerar riktiga HTML-knappar och resultat ovanpå sju bilder utan inbakad text. [thread.js](../src/wwwroot/thread.js) syr ihop spelbara stopp i samma koordinatsystem (1600 × 900). När en ny bana öppnas sys vägen dit. Efter en boss visas istället vägen till nästa ö. Nästa startar den upplåsta banan direkt. Vid minskad rörelse visas garnet direkt.
 
-En renderad stillbild av stugan används under laddning, vid minskad rörelse och som reserv om 3D saknas. Kör tools/build-three.sh om Three.js-exporterna behöver ändras.
+![Bankartorna med exempel på sparade resultat](trails.jpg)
 
-## Två renderare, en uppsättning knappar
+## Sparade resultat
 
-[cover.js](../src/wwwroot/cover.js) laddar Three.js när omslaget visas. [Fjärilen och blommorna](../src/wwwroot/title3d.js) modelleras i perspektiv med vikta vingar och en återanvänd tygstruktur. [Spelknappen](../src/wwwroot/playToken.js) ritas i samma WebGL-kontext med en ortografisk kamera. HTML-knappen bestämmer placering, storlek, fokus och inmatning. Det gör att pekytan är stabil när knappen rör sig.
-
-Omslaget ritas högst ungefär 30 gånger per sekund på vanliga 60 Hz-skärmar. Det slutar ritas direkt vid menybyte. Efter 1,5 sekund frigörs material, geometri och renderare. En kort tur till kartan kan då återanvända scenen. Vid minskad rörelse eller om modulen inte kan laddas används vanliga knappar. Spelet använder fortfarande PixiJS.
-
-Three.js 0.160.1 är paketerat lokalt för offlinebruk. Kör `bash tools/build-three.sh` bara när importer eller versioner ändras. Bygget väljer de exporter som används via T och THREE. Kontrollera diffen och kör omslagstestet efter ombyggnad. Ingen extern CDN behövs.
+- save.at anger nästa eller senast valda bana. save.done markerar en seger. De ursprungliga banornas ID:n ändras aldrig.
+- save.furthest sparar den högsta passerade procenten. Sista procenten kräver en seger. På bossbanorna ger vägen till arenan två tredjedelar och träffarna resten.
+- save.hearts och save.hits sparar personbästa i hjärtan respektive bossträffar. De uppdateras även på oavslutade försök. En ny spelomgång börjar vid banans start.
+- Tidigare avklarade banor får en hel ring. Gamla sparfiler saknar uppgifter om avstånd i avbrutna försök.
 
 ## Rörelse
 
@@ -26,8 +25,4 @@ Avstampet samlar kroppen och hoppet går från långsträckt till rundare nära 
 
 Kör från repots rot med den publicerade appen på localhost:8123 eller ange SKIPPY_URL. CHROMIUM kan peka på en lokal körbar fil.
 
-- `python tests/cover.py` provar offline, tre bildformat, återgång från karta, avlastning av 3D-lagret, första hjärtat, minskad rörelse och utebliven Three.js-modul.
-- Kör [genomspelningarna](WORLDS.md) med alla tre styrsätten. De stegar spelvärlden och verifierar resultatet utan att mäta grafikkortets bildtid.
-- Jämförde 20 mätpunkter i ursprungsversionen och två visuella iterationer. Position, vertikal hastighet och landningstid var lika vid den uppmätta precisionen. Fysik och inmatningsregler är oförändrade.
-
-Prova kallstart och återgång till huvudmenyn på Galaxy Tab innan prestandan bedöms på fysisk enhet.
+Kör `python tests/cover.py` för offlineprov med tre bildformat, 24 träffytor och tangentbordsstart. Se även [genomspelningarna](WORLDS.md).

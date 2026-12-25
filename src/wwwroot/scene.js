@@ -1,4 +1,4 @@
-import {cover} from './cover.js';
+import {atlas} from './atlas.js';
 import {sweet} from './sweet.js';
 import {dream} from './dream.js';
 import {furnish} from './home.js';
@@ -50,7 +50,11 @@ const encore=[
  [[495,120],[245,148],[485,-95]],[[510,-92],[420,105],[164,168]],
  [[470,-97],[380,108],[164,155],[164,180]]
 ];
-const dollhouse=20, lastLevel=worlds.length*4-1;
+// Keep IDs stable for saves, artwork, routes, friends and soundtracks.
+const itinerary=[0,1,2,5,3,4];
+const campaign=itinerary.flatMap(w=>[0,1,2,3].map(i=>4*w+i));
+const dollhouse=20, lastLevel=campaign.at(-1);
+function nextStop(n){return campaign[campaign.indexOf(n)+1]??n}
 const friendArt=w=>w===5?'kitten':'pal'+w;
 const roomRoutes=[
  [[710,78],[1250,92],[1710,108],[2170,82,72,4.2],[2820,104],[3250,84],[3414,142],[3910,94],[4450,88,84,3.8],[5020,92],[5184,150],[5740,96,80,3.6],[6230,108],[6690,94]],
@@ -220,8 +224,16 @@ export async function start(root, game) {
   }
 
   const profileKey='skippy.v1';
-  let save={at:0,catOpen:dollhouse,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
+  let save={at:0,furthest:{},hits:{},catOpen:dollhouse-1,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
   try{Object.assign(save,JSON.parse(localStorage.getItem(profileKey)||'{}'))}catch{}
+  // Older saves had a separate shortcut. Keep previously unlocked stops.
+  if(save.open>=12||save.done[11]||save.at>=dollhouse)
+   save.catOpen=Math.max(save.catOpen,dollhouse,save.at);
+  let mapWorld=0,newLink=false;
+  for(const n of campaign)if(save.done[n]){
+   save.furthest[n]=1;
+   if(n%4===3)save.hits[n]=3;
+  }
   let storageOK=true;
   function persist(){try{localStorage.setItem(profileKey,JSON.stringify(save))}catch{storageOK=false}}
   const src=n=>assets[n]||n+'.webp';
@@ -291,7 +303,7 @@ export async function start(root, game) {
    node.onended=()=>voices.delete(node);
   }
   function playClip(name,volume,rate=1,offset=0,length){
-   if(!playing||!clips[name])return;
+   if(!clips[name]||!save.sound||document.hidden||(!playing&&mode!=='win'))return;
    const node=audioCtx.createBufferSource(),gain=audioCtx.createGain();
    gain.gain.value=volume;node.buffer=clips[name];node.playbackRate.value=rate;
    node.connect(gain).connect(audioCtx.destination);
@@ -363,10 +375,10 @@ export async function start(root, game) {
    $('#banner').textContent=text;
    captionUntil=levelTime+1.65;
   }
-  let page=0,menuIndex=0,menuButtons=[],navHeld=0;
+  let menuIndex=0,menuButtons=[],navHeld=0;
   const count=m=>m.toString(2).split('1').length-1;
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-  const layouts=Array.from({length:lastLevel+1},(_,i)=>design(i,true));
+  const layouts=Array.from({length:campaign.length},(_,i)=>design(i,true));
   const logs=Array.from({length:Math.max(...layouts.map(l=>l.obstacles.length))},()=>sprite('f-props')),flag=sprite('flag');
   const collectibles=Array.from({length:Math.max(...layouts.map(l=>l.items.length+l.stars.length))},()=>sprite('heart'));
   const pal=sprite('pal0'),target=sprite('heart'),guide=new PIXI.Graphics();
@@ -393,7 +405,7 @@ export async function start(root, game) {
   function select(n){
    for(const s of partyHearts)s.visible=false;
    chapter=captionUntil=0;bubblePopped=false;
-   friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[n>=dollhouse?lastLevel:19]);
+   friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[n>=dollhouse?23:lastLevel]);
    stopSound();won=false;lastPickup=-10;
    const track=themeFor(plan);
    if(music.getAttribute('src')!==track){music.src=track}
@@ -416,20 +428,23 @@ export async function start(root, game) {
     const s=collectibles[i];s.visible=true;s.texture=i<plan.items.length?tex.heart:plan.room?tex.kitten:tex.pal5;
     return {x,y,s,hit:null};
    });
-   $('#atlas').textContent=(w+1)+'·'+(plan.part+1);
+   $('#atlas').textContent=(itinerary.indexOf(w)+1)+'·'+(plan.part+1);
    $('#banner').textContent=plan.name+(plan.room&&!plan.boss?' · Hitta tre kattungar':plan.boss?' · '+worlds[w][2]:'');
    hud();
   }
   function completed(){
+   const destination=nextStop(level);
+   newLink=level!==lastLevel&&destination>(destination>=dollhouse?save.catOpen:save.open);
    save.done[level]=true;
-   // The former bonus remains independently accessible without opening earlier worlds.
-   if(plan.room){
-    save.kittens=Math.max(save.kittens||0,count(starMask));
-    save.catOpen=Math.max(save.catOpen,Math.min(lastLevel,level+1));
-   }else save.open=Math.max(save.open,Math.min(19,level+1));
+   save.furthest[level]=1;
+   if(plan.boss)save.hits[level]=3;
+   if(plan.room)save.kittens=Math.max(save.kittens||0,count(starMask));
+   save.at=destination;
+   if(save.at>=dollhouse)save.catOpen=Math.max(save.catOpen,save.at);
+   else save.open=Math.max(save.open,save.at);
    save.hearts[level]=Math.max(tally,save.hearts[level]||0);
    save.stars[level]=Math.max(count(starMask),save.stars[level]||0);
-   save.at=Math.min(lastLevel,level+1);persist();change('win');
+   persist();change('win');
   }
   // Light parallax effects make each place readable even before the first jump.
   function atmosphere(w,cam){
@@ -549,7 +564,7 @@ export async function start(root, game) {
       guide.moveTo(edge,floor-292).lineTo(edge+25*sign,floor-267).lineTo(edge,floor-242).stroke({width:12,color:0xfff6b3,cap:'round'});
      }
      if(x>=offset&&!cool&&air&&y>65&&Math.abs(tx-x)<reach&&Math.abs(y+115-ty)<150){
-      bossHits++;bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
+      bossHits++;if(bossHits>(save.hits[level]||0)){save.hits[level]=bossHits;persist()}bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
       if(bossHits===3){
        celebration=w===0?3.6:level===lastLevel?3.7:1.65;
        if(w===0){hugFrom=offset+bx;caption('Kramkalaset')}
@@ -971,7 +986,6 @@ export async function start(root, game) {
 
   function clear(){keys.clear();fingers.clear();queued=false;root.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
   const portrait=matchMedia('(orientation: portrait)');
-  const book=cover(message,reduce,portrait);
   function rotation(){clear();root.inert=portrait.matches;last=0;if(!portrait.matches)size()}
   on(portrait,'change',rotation);rotation();
   const pauseButton=$('#pause');
@@ -994,25 +1008,24 @@ export async function start(root, game) {
    if(next!=='play'){passage?.remove();signature?.pause()}
    if(next==='play'||next==='title'||next==='win'||next==='final'||next==='pause')trail.length=0;
    if((next==='pause'||next==='parents')&&mode==='play')index=0;
-   if(!returning&&next!==mode&&['map','closet','home','parents'].includes(next)){
+   if(!returning&&next!==mode&&['map','trail','closet','home','parents'].includes(next)){
     trail.push({mode,index:menuIndex});
    }
    if(next===mode&&!returning&&next!=='map')index=menuIndex;
    cancelHold();connectionPause=false;
    clear();if(next!=='play')lab.hidden=true;mode=next;if(next==='play')unlock();else soundtrack();message.hidden=next==='play';
-   book.show(next==='title');
    $('#pad').style.visibility=$('#hud').style.visibility=message.hidden?'visible':'hidden';
-   if(message.hidden){document.activeElement?.blur();return}
+   if(message.hidden){$('#options').replaceChildren();document.activeElement?.blur();return}
    const area=$('#options'),primary=$('#resume'),strap=$('#strap'),title=$('h1');
    message.className=next;area.replaceChildren();primary.hidden=false;
-   message.style.backgroundImage=next==='title'?'url("cottage.webp")':['home','final'].includes(next)?'url("'+src('home')+'")':'';
+   message.style.backgroundImage=['title','home','final'].includes(next)?'url("'+src('home')+'")':'';
    title.textContent='Paus';strap.textContent=plan.name;
    primary.textContent='Fortsätt ▶';primary.onclick=()=>change('play');
    function button(label,act,disabled=false){
     const b=document.createElement('button');b.innerHTML=label;b.disabled=disabled;b.onclick=act;area.append(b);return b
    }
    function play(n){select(n);change('play')}
-   function map(){page=plan.world;change('map')}
+   function map(){change('map')}
    function shortcuts(){
     button('<img alt="" src="idle.webp"><span>Skippys hem</span>',()=>change('home')).className='toHome';
     button('<img alt="" src="flag.webp"><span>Välj bana</span>',map).className='toMap';
@@ -1054,18 +1067,29 @@ export async function start(root, game) {
     primary.onclick=()=>{enterStory();play(save.at)};
     shortcuts();
     if(adult)button('Hattar',()=>change('closet'));
-   }else if(next==='map'){
-    message.style.backgroundImage=page?'url("'+src(page===5?'dollhouse':'world'+page)+'")':
-      'url("'+src('hills')+'"),url("'+src('f-sky')+'")';
-    title.textContent=worlds[page][0];strap.textContent='VÄRLD '+(page+1)+' / '+worlds.length;
-    button('‹',()=>{page=(page+worlds.length-1)%worlds.length;change('map')}).setAttribute('aria-label','Föregående värld');
-    for(let i=0;i<4;i++){
-     const n=page*4+i;
-     const b=button((i===3?'<img alt="Vän" src="'+src(friendArt(page))+'">':i+1)+(save.done[n]?' ✓':''),
-       ()=>play(n),n>(page===5?save.catOpen:save.open));b.title=design(n).name;b.setAttribute('aria-label',b.title);if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
-    }
-    button('›',()=>{page=(page+1)%worlds.length;change('map')}).setAttribute('aria-label','Nästa värld');
-    primary.textContent='Tillbaka';primary.onclick=back;
+   }else if(next==='map'||next==='trail'||(next==='win'&&newLink&&!adult)){
+    const reveal=next==='win';
+    const overview=reveal?plan.boss:next==='map';
+    if(reveal&&!returning)mapWorld=plan.world;
+    message.classList.add('atlas',overview?'overview':'detail');
+    title.textContent=overview?'Välj värld':worlds[mapWorld][0];
+    strap.textContent='';
+    const show=w=>{
+     mapWorld=w;
+     const cloth=area.querySelector('.cloth');
+     if(reduce.matches||!cloth.animate){change('trail');return}
+     if(cloth.dataset.zooming)return;
+     cloth.dataset.zooming='yes';
+     const target=cloth.querySelector('[data-world="'+w+'"]');
+     cloth.style.transformOrigin=target.style.left+' '+target.style.top;
+     const zoom=cloth.animate([{scale:'1'},{scale:'1.85',opacity:.25}],{duration:245,easing:'ease-in',fill:'forwards'});
+     zoom.onfinish=()=>{if(area.contains(cloth))change('trail')};
+    };
+    const active=atlas({area,world:overview?-1:mapWorld,from:overview&&returning?mapWorld:null,save,itinerary,worlds,design,button,
+     visit:show,play,unlocking:reveal&&!returning&&!reduce.matches,chime:()=>playClip('heart-tone',.42,1.35)});
+    if(!reveal&&!returning)index=1+[...area.querySelectorAll('button:enabled')].indexOf(active);
+    primary.textContent=reveal?'Nästa ▶':'Tillbaka';
+    primary.onclick=reveal?()=>play(save.at):back;
    }else if(next==='closet'){
     title.textContent='Hattlådan';
     strap.textContent='♥ '+sum(save.hearts)+'    ★ '+sum(save.stars);
@@ -1084,7 +1108,7 @@ export async function start(root, game) {
     primary.textContent='Spela igen ▶';primary.onclick=()=>play(0);
    }else if(next==='home'||next==='final'){
     title.textContent=next==='home'?'Skippys hem':'Alla får en kram!';
-    strap.textContent='♥ '+sum(save.hearts)+'   ★ '+sum(save.stars)+'   ·   '+Object.keys(save.done).length+'/'+(lastLevel+1);
+    strap.textContent='♥ '+sum(save.hearts)+'   ★ '+sum(save.stars)+'   ·   '+Object.keys(save.done).length+'/'+campaign.length;
     furnish(message,button,save,persist,worlds,back,()=>change('closet'));
     primary.textContent='Till banorna';primary.onclick=map;
    }else if(next==='win'){
@@ -1093,7 +1117,7 @@ export async function start(root, game) {
     if(adult&&plan.boss)button('<img alt="Vän" src="'+src(friendArt(plan.world))+'">',()=>change('home'));
     if(adult){button('Igen ↻',()=>play(level));button('Banor',map)}
     primary.textContent=level===lastLevel?'Kramkalas ♥':'Nästa ▶';
-    primary.onclick=()=>level===lastLevel?change('final'):play(level+1);
+    primary.onclick=()=>level===lastLevel?change('final'):play(save.at);
 
    }
    if(!storageOK)strap.textContent+=' · Sparas bara här och nu';
@@ -1129,7 +1153,7 @@ export async function start(root, game) {
   on(pauseButton,'contextmenu',e=>e.preventDefault());
   // Native keyboard and accessibility activation has no pointer sequence.
   on(pauseButton,'click',e=>{if(mode==='play'&&e.detail===0)change('pause')});
-  on($('#atlas'),'click',()=>{page=plan.world;change('map')});
+  on($('#atlas'),'click',()=>{change('map')});
   const soundButton=$('#sound');
   function labelSound(){soundButton.innerHTML='<svg viewBox="0 0 32 32" fill="currentColor"><path d="M3 12h6l8-7v22l-8-7H3z"/><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="'+(save.sound?'M21 11q5 5 0 10M25 7q9 9 0 18':'M21 12l8 8m0-8-8 8')+'"/></svg>';soundButton.setAttribute('aria-pressed',String(save.sound))}
   labelSound();
@@ -1141,8 +1165,9 @@ export async function start(root, game) {
    if(!lab.hidden&&e.code==='Escape'){showLab(false);return}
    if(lab.contains(e.target)&&e.target.type==='range'&&e.code.startsWith('Arrow'))return;
    if(portrait.matches)return;
+   if((mode==='map'||mode==='trail')&&e.code.startsWith('Arrow')){e.preventDefault();if(!e.repeat)moveSelection({ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.code]);return}
    if(mode!=='play'&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)navigate(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1);return}
-   if(mode!=='play'&&e.code==='Escape'){change(mode==='pause'||mode==='parents'?'play':'title');return}
+   if(mode!=='play'&&e.code==='Escape'){back();return}
    if(!codes[e.code]&&!['Escape','KeyP','Enter'].includes(e.code))return;
    e.preventDefault();if(e.repeat)return;
    if(['Escape','KeyP','Enter'].includes(e.code)||(mode!=='play'&&codes[e.code]==='jump'))return toggle();
@@ -1216,7 +1241,7 @@ export async function start(root, game) {
    for(const item of items){
     const [u,v]=center(item),forward=step*(horizontal?u-x:v-y);
     const across=Math.abs(horizontal?v-y:u-x);
-    if(forward<4||horizontal&&across>24)continue;
+    if(forward<4||horizontal&&across>24&&!message.classList.contains("atlas"))continue;
     const cost=forward+across*1.6;
     if(cost<best){best=cost;choice=item}
    }
@@ -1312,7 +1337,6 @@ export async function start(root, game) {
    if((hold&&hold.id!=='pad')||portrait.matches){last=0;raf=requestAnimationFrame(tick);return}
    const dt=last?timeScale*Math.min(.066,(ms-last)/1000):0;last=ms;
    let dir=controls();
-   if(mode==='title')book.frame(ms);
    if(hold){last=0;raf=requestAnimationFrame(tick);return}
    if(mode==='play'){
     levelTime+=dt;
@@ -1324,6 +1348,10 @@ export async function start(root, game) {
      if(!chapter&&x>=1500){chapter=1;caption('Svampängen')}
      if(chapter===1&&x>=2030){chapter=2;caption('Plaskebäcken')}
     }
+    // Percent checkpoints limit synchronous writes. Boss arenas reserve the last third for hits.
+    const distance=plan.boss?(2*clamp(x/plan.arena)+bossHits/3)/3:clamp(x/plan.goal);
+    const reached=Math.min(.99,Math.floor(distance*100)/100);
+    if(reached>(save.furthest[level]||0)){save.furthest[level]=reached;persist()}
     const restarting=reset;
     if(reset){prizeAge=1;turn=danceTime=0;oldFace=face;wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
@@ -1369,7 +1397,7 @@ export async function start(root, game) {
      const h=hearts[i],j=i-plan.items.length,star=j>=0;
      const hit=star?Math.abs(x-hx)<105&&Math.abs(y+120-hy)<(plan.room?134:104):mask&(1<<i);
      if(h.hit===null&&hit){
-       h.hit=now;if(star)starMask|=1<<j;else tally++;
+       h.hit=now;if(star)starMask|=1<<j;else if(++tally>(save.hearts[level]||0)){save.hearts[level]=tally;persist()}
        prizeAge=0;
        pickup(star);burst(hx,hy);hud();
      }
@@ -1501,7 +1529,7 @@ export async function start(root, game) {
    }
    raf=requestAnimationFrame(tick);
   }
-  dispose=()=>{book.dispose();greeting.remove();passage?.remove();signature?.pause();cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
+  dispose=()=>{greeting.remove();passage?.remove();signature?.pause();cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
   select(level);change('title');
   loading.hidden=true;loading.style.display='none';tick(0);
  }catch(e){loading.textContent='Kunde inte starta spelet. '+e.message;console.error(e)}

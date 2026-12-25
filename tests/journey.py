@@ -87,7 +87,7 @@ def journey(browser, kind, replay):
     page.locator("#message.title #resume").wait_for()
     page.evaluate(DRIVER, kind)
     for lap in range(2 if replay else 1):
-        for n in range(24):
+        for n in [*range(12),20,21,22,23,*range(12,20)]:
             page.locator("#resume").evaluate("button => button.click()")
             if n == 0 and lap:
                 page.locator("#message.final #resume").evaluate("button => button.click()")
@@ -95,8 +95,8 @@ def journey(browser, kind, replay):
             print(kind, lap + 1, n, result["mode"], result["frames"], result["bossHits"],
                   result["tally"], result["starMask"], flush=True)
             assert result["level"] == n and result["mode"] == "win", result
-            assert result["open"] == (19 if lap else min(n+1, 19)), result
-            assert result["catOpen"] == (23 if lap else max(20,min(23,n+1))), result
+            assert result["open"] == (19 if lap else 11 if n==11 or 20<=n<=22 else 12 if n==23 else min(n+1,19)), result
+            assert result["catOpen"] == (23 if lap or 12<=n<=19 else 19 if n<11 else max(20,min(23,n+1))), result
             if 20 <= n <= 22:
                 assert result["starMask"] == 7, result
             if n % 4 == 3:
@@ -108,6 +108,7 @@ def journey(browser, kind, replay):
     page.locator("#message.title #resume").wait_for()
     profile = page.evaluate("JSON.parse(localStorage.getItem('skippy.v1'))")
     assert all(profile["done"][str(n)] for n in range(24))
+    assert all(profile["furthest"][str(n)] == 1 for n in range(24)), profile["furthest"]
     assert profile["kittens"] == 3 and profile["open"] == 19
     assert all(profile["hearts"][str(n)] > 0 for n in range(24) if n % 4 != 3)
     assert not errors, errors

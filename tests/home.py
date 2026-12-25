@@ -35,7 +35,10 @@ with sync_playwright() as pw:
     assert page.locator(".keepsakes .bench").count() == 1
     page.keyboard.press("Enter")
     page.locator("#message.map").wait_for()
-    page.locator("#options button[title]").nth(1).tap()
+    page.locator('#options [data-world="2"]').tap()
+    page.locator("#message.trail").wait_for()
+    assert page.locator('[data-level="9"]').evaluate("b=>b===document.activeElement")
+    page.locator('[data-level="9"]').tap()
     page.locator("#pause").wait_for()
     assert "Manetdansen" in page.locator("#banner").inner_text()
     assert not errors, errors

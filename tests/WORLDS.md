@@ -13,13 +13,13 @@ Från vänster till höger, rad för rad.
 
 [sweet.js](../src/wwwroot/sweet.js) och [dream.js](../src/wwwroot/dream.js) bygger upprepade detaljer i små texturer och återanvänder dem. Bäckens mask och banans fysik är gemensamma. Hopp, svampstuds och ankturer kräver fortfarande spelarens knapptryck.
 
-## Värld 6 · Kattens dockskåp
+## Värld 4 · Kattens dockskåp
 
 ![Tre banstarter och Fröken Trassel](dollhouse.jpg)
 
-Välj bana och gå ett steg vänster från Fnisskogen. Kuddkojan är öppen från början. Rädda kattungarna i Kuddkojan, Garnhissen och Leksaksloftet. Hos Fröken Trassel ska Skippy hoppa på tre rörliga garnnystan.
+Välj bana och titta nere till höger. Bubbelbukten leder till Kuddkojan. Efter Fröken Trassel fortsätter äventyret i Kuddhimlen och sedan Månskensslottet. Rädda kattungarna i Kuddkojan, Garnhissen och Leksaksloftet. Hos Fröken Trassel ska Skippy hoppa på tre rörliga garnnystan.
 
-Sparfilens catOpen anger den högsta öppna banan i dockskåpet (20–23). En tidig utflykt dit lämnar övriga upplåsningar i fred. Hemmet behåller det bästa antalet räddade kattungar, även från den tidigare bonusbanan.
+Sparfilens catOpen anger den högsta öppna banan i dockskåpet (20–23). Värdet 19 betyder att dockskåpet ännu är stängt. Sparade ban-ID:n följer den ursprungliga ordningen. itinerary i scene.js styr resvägen. Hemmet behåller det bästa antalet räddade kattungar, även från den tidigare bonusbanan.
 
 ## Skippys hem
 
