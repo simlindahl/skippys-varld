@@ -77,6 +77,23 @@ foreach(int kind in new[]{1,2})
         throw new Exception($"Missing ride {kind} at x={p[0]}");
 }
 
+// Realistic continuous hold from a jump started before reaching either activation zone.
+foreach(int kind in new[]{1,2}) {
+    var game=new Level();
+    game.Configure([],[[910,69],[1820,69],[3350,68],[4020,85],[4610,76],[5270,96]],5890,true,1);
+    int takeoff=kind==1?315:414;
+    double[] p=[];
+    for (int f=1;f<=620;f++) {
+        bool tap=f==114 || f==takeoff || kind==2&&f==324;
+        p=game.Advance(1d/60,1,tap,f==1,tap||f>=takeoff);
+        if(p[10]!=0) throw new Exception("Jump held from actual launch initiated ride");
+    }
+    Console.WriteLine($"Hold from f{takeoff} until f620: x={p[0]}, action={p[14]}, ride={p[10]}");
+    if (p[14]!=kind) throw new Exception("Wrong destination");
+    game.Advance(1d/60,0,false,false,false);
+    if(game.Advance(1d/60,0,true,false,true)[10]!=kind) throw new Exception("Release and fresh press failed");
+}
+
 // Same inputs for PixiJS before and after tuning. Jump towards the first log, brake and reverse.
 if (args.Length>0 && args[0]!="--baseline")
 {

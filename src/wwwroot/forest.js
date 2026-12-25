@@ -47,11 +47,42 @@ export function forest(stage,shore,tex,sky){
  const shrubs=strip(back,frame('terrain',3,392,1530,236),1200);
  const trees=pool(back,apple,10);
  const flowers=pool(back,daisy,24);
+ // Sample felt from the apple tree once, then embroider the wings.
+ const wings=document.createElement('canvas');
+ wings.width=160;wings.height=128;
+ const pen=wings.getContext('2d');
+ pen.translate(80,64);
+ pen.lineCap='round';
+ for(const side of [-1,1]){
+  pen.save();pen.scale(side,1);
+  pen.beginPath();pen.moveTo(2,7);
+  pen.bezierCurveTo(35,-74,94,-64,63,-7);
+  pen.quadraticCurveTo(58,3,42,7);
+  pen.bezierCurveTo(83,42,27,79,2,18);
+  pen.closePath();
+  pen.save();pen.clip();
+  pen.fillStyle='#9d76e0';pen.fillRect(0,-64,80,128);
+  pen.globalAlpha=.46;pen.globalCompositeOperation='luminosity';
+  pen.drawImage(apple.source.resource,270,104,75,106,0,-64,80,128);
+  pen.restore();pen.lineWidth=5;pen.strokeStyle='#623d80';pen.stroke();
+  pen.save();pen.clip();pen.setLineDash([6,10]);pen.lineWidth=11;
+  pen.strokeStyle='#ffe2f2';pen.stroke();pen.restore();
+  pen.fillStyle='#ffedad';pen.beginPath();pen.arc(44,-19,10,0,Math.PI*2);pen.fill();
+  pen.beginPath();pen.moveTo(0,-6);pen.quadraticCurveTo(0,-30,13,-37);
+  pen.strokeStyle='#513248';pen.lineWidth=5;pen.stroke();pen.restore();
+ }
+ pen.beginPath();pen.moveTo(0,-10);pen.lineTo(0,30);
+ pen.strokeStyle='#513248';pen.lineWidth=15;pen.stroke();
+ const butterfly=pool(back,PIXI.Texture.from(wings),1)[0];
+ butterfly.anchor.set(.5);
+ const grass=pool(back,frame('props',196,742,265,105),40);
+ const wave={age:2,x:0,power:0};
+ let flight=3,origin=0,side=1;
  const lawn=strip(path,frame('terrain',3,716,1530,252),1530);
  const crowns=pool(front,branch,6),clumps=pool(front,nearby,6),fans=pool(front,fan,4);
  const motes=pool(back,PIXI.Texture.WHITE,32);
  const wrap=(v,p)=>((v%p)+p)%p;
- return (plan,cam,w,h,floor,x,y,vx,time)=>{
+ return (plan,cam,w,h,floor,x,y,vx,time,dt,landed,impact,reset)=>{
   back.visible=front.visible=shade.visible=path.visible=plan.world===0&&!plan.bonus;
   if(!back.visible)return;
   // Extend only the plain left part of the fabric on ultrawide screens.
@@ -77,13 +108,53 @@ export function forest(stage,shore,tex,sky){
    s.scale.set(size*(.77+.23*Math.min(1,Math.abs(s.x-sunX)/340)));
    s.rotation=.014*Math.sin(time*1.35+i);
   });
+  if(reset){wave.age=2;flight=3}
+  wave.age+=dt;
+  flight+=dt;
+  if(landed){
+   wave.age=0;wave.x=x;wave.power=.32+.68*impact;
+  }
+  // The landing pulse reaches each stem at a different instant, then settles.
+  const ripple=world=>{
+   const d=world-wave.x, t=wave.age-Math.abs(d)/1100;
+   if(t<0||t>1||Math.abs(d)>330)return 0;
+   return wave.power*Math.tanh(d/45)*(1-Math.abs(d)/330)*Math.sin(t*21)*Math.exp(-5*t);
+  };
+  grass.forEach((s,i)=>{
+   const pos=wrap(i*87+21*Math.sin(i*37)-cam+50,3480)-50;
+   const world=pos+cam;
+   s.visible=pos<w+40&&(!plan.stream||Math.abs(world-2500)>190);
+   if(!s.visible)return;
+   const bend=Math.exp(-((world-x)**2)/4400-y*y/3100)*Math.tanh(vx/150);
+   s.position.set(pos,floor-19);
+   s.rotation=.09*Math.sin(time*2.6+i)+.98*bend+1.35*ripple(world);
+   s.scale.set(.133+.026*Math.sin(i*11),.245+.047*Math.sin(i*5));
+  });
+  let nearest=300;
   flowers.forEach((s,i)=>{
    const pos=wrap(i*308+45+101*Math.sin(i*17)-cam+60,7392)-60;
    s.visible=pos<w+50&&(!plan.stream||Math.abs(pos+cam-2500)>190);
    s.position.set(pos,floor-18);s.scale.set(.123+.021*Math.sin(i*7));
    const distance=pos+cam-x;
    s.rotation=.12*Math.sin(time*2+i)+.76*Math.exp(-distance*distance/6500-y*y/6400)*Math.tanh(vx/200);
+   s.rotation+=1.24*ripple(pos+cam);
+   if(landed&&flight>=2.6&&s.visible&&Math.abs(distance)<nearest){
+    nearest=Math.abs(distance);origin=pos+cam;
+    side=Math.sign(distance)||1;
+   }
   });
+  if(nearest<300)flight=0;
+  butterfly.visible=flight<1.95;
+  if(butterfly.visible){
+   const t=Math.max(0,flight-.09);
+   const rise=1-Math.exp(-1.9*t),flutter=Math.sin(14*t);
+   const travel=rise*222+t*64+12*Math.sin(7*t);
+   butterfly.position.set(origin-cam+side*travel,
+    floor-56-222*rise+11*flutter+6*Math.sin(flight*23));
+   butterfly.rotation=side*(.4+.22*Math.cos(t*7));
+   butterfly.scale.set(.32*(.27+.73*Math.abs(Math.cos(t*15))),.32);
+   butterfly.alpha=Math.min(1,flight*14,(1.95-flight)*2.4);
+  }
   crowns.forEach((s,i)=>{
    s.scale.set(.59);s.position.set(wrap(245+i*810-cam*1.12+280,4860)-280,105+11*Math.sin(i));
    s.rotation=.035*Math.sin(time*.95+i);
