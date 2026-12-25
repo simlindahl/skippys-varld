@@ -21,6 +21,14 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project Tests
+      - name: Check Unity Personal credentials
+        env:
+          CONFIGURED: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+        run: |
+          if [[ "$CONFIGURED" != true ]]; then
+            echo "::error::Set UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Actions secrets, then rerun."
+            exit 1
+          fi
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -38,43 +46,18 @@ jobs:
           test -s Web/Build/*.data
           node --check Web/sw.js
           find Web -type d -name '*DoNotShip*' -prune -exec rm -rf {} +
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: Fnisskogen-Web
-          path: Web/
-          retention-days: 7
-          if-no-files-found: error
+          path: Web
   publish:
     needs: build
     runs-on: ubuntu-latest
-    environment: production
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Fnisskogen-Web
-          path: Web
-      - name: Publish to Netlify
-        env:
-          TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          SITE: ${{ secrets.NETLIFY_SITE_ID }}
-        run: |
-          set -eu
-          : "${TOKEN:?Missing NETLIFY_AUTH_TOKEN}" "${SITE:?Missing NETLIFY_SITE_ID}"
-          [[ "$SITE" =~ ^[a-zA-Z0-9-]+$ ]]
-          (cd Web && zip -qr ../site.zip .)
-          api="https://api.netlify.com/api/v1"
-          auth="Authorization: Bearer $TOKEN"
-          id=$(curl -fsS -H "$auth" -H 'Content-Type: application/zip' --data-binary @site.zip "$api/sites/$SITE/deploys" | jq -er .id)
-          for i in {1..60}; do
-            info=$(curl -fsS -H "$auth" "$api/deploys/$id")
-            case $(jq -r .state <<<"$info") in
-              ready) url=$(jq -er .ssl_url <<<"$info")
-                     curl -fsS "$url/sw.js" -o sw.js
-                     cmp sw.js Web/sw.js
-                     echo "[Spela Fnisskogen]($url)" >> "$GITHUB_STEP_SUMMARY"
-                     exit 0 ;;
-              error) exit 1 ;;
-            esac
-            sleep 5
-          done
-          exit 1
+      - uses: actions/deploy-pages@v4
+        id: deploy
