@@ -1,6 +1,6 @@
 # Skippys värld · Utvecklingsplan
 
-**Etapp 8 pågår.** Se [tekniska resultat och återstående kontroller](tests/VERIFICATION.md) och [kort checklista för speltestet](tests/PLAYTEST.md).
+**Etapp 9 är genomförd.** Se [världarna och hemmet](tests/WORLDS.md). Etapp 8 är fortfarande öppen för [surfplattan](tests/VERIFICATION.md) och [det barnledda speltestet](tests/PLAYTEST.md).
 
 Målet är ett välpolerat indiespel som ett litet barn kan styra själv. Spelet får vara generöst med tajmingen. Spelaren ska själv utlösa hopp, svampstuds och färder med ankan. Vi behåller Blazor WebAssembly och PixiJS.
 
@@ -20,7 +20,7 @@ Uppdatera planen i samma PR som arbetet. Länka PR och testresultat vid etappen,
 - [x] **6. Forma ett helt äventyr.** Prova följden Morgongläntan → Svampängen → Plaskebäcken → Fjärilsdalen → Trädtopparna → Herr Hicka → Kramkalaset. Namnen är arbetsnamn för avsnitt. Introducera, öva och kombinera mekaniker. Spela hela huvudvägen utan läskrav. Svårare sidovägar ska vara frivilliga. Bossen ska kunna klaras med det spelaren redan lärt sig. [PR 10](https://github.com/simlindahl/skippys-varld/pull/10) · [Speltest och bildserie](tests/ADVENTURE.md).
 - [x] **7. Låt ljudet följa spelet.** Behåll världarnas, bossarnas och bonusbanans teman. Prova lugnare arrangemang i vila, rytm i löpning, bäckljud efter avstånd, steg efter underlag, melodiska hjärtan och segerfanfar. Kontrollera vila → löpning → bäck → paus → fortsätt → boss → seger. Inga dubbla spår. Ljudvalet ska bestå. [PR 11](https://github.com/simlindahl/skippys-varld/pull/11) · [Ljudtest och mätvärden](tests/AUDIO.md).
 - [ ] **8. Verifiera helheten.** Kör checklistan nedan och dokumentera mätvärden, avvikelser och observationer från ett barnlett speltest. Var behöver spelaren hjälp? Vad vill hon göra igen? Åtgärda hinder för självständigt spel och testa om innan fler världar får samma behandling.
-- [ ] **9. Utöka världarna och hemmet.** För över det som fungerade i Fnisskogen, en värld i taget. Använd materialguiden nedan. Låt räddade vänner, blommor, leksaker, hattar och möbler ge bestående spår hemma. Prova matning, kramar och nattning utan dagliga krav. Kontrollera att belöningar och banval finns kvar efter omstart och uppdatering.
+- [x] **9. Utöka världarna och hemmet.** För över det som fungerade i Fnisskogen, en värld i taget. Använd materialguiden nedan. Låt räddade vänner, blommor, leksaker, hattar och möbler ge bestående spår hemma. Prova matning, kramar och nattning utan dagliga krav. Kontrollera att belöningar och banval finns kvar efter omstart och uppdatering.
 
 ## Material att prova
 
@@ -65,3 +65,4 @@ Dela upp varje etapp efter vad som kan göras oberoende. Börja med en gemensam 
 | 2026-12-25 | Etapp 5. Gräs, blommor, fjäril, svampstuds, vatten och kvack. Gång, hållen knapp och nytt tryck testade för båda färderna. | Etapp 6. Följ upp ljudbalans och rörelser på surfplatta. |
 | 2026-12-25 | Etapp 6. Sju avsnitt på fyra banplatser. Hela vägen till Godislandet klarades i två format. [Bildserie och speltest](tests/ADVENTURE.md). | Etapp 7. Följ upp hur bildledtrådarna fungerar på surfplatta. |
 | 2026-12-25 | Etapp 7. Elva teman, en musikspelare, tyst paus och sparat ljudval. [Mätningar](tests/AUDIO.md). | Etapp 8. Lyssna på fysisk surfplatta och observera barnets spel. |
+| 2026-12-25 | Etapp 9. [Nya världslager, belöningar och tester](tests/WORLDS.md). 123 av 123 automatiserade banprov gick i mål. | Behåll etapp 8 öppen tills speltestet och mätningarna på fysisk surfplatta är klara. |
