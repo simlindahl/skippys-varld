@@ -1,0 +1,48 @@
+name: Skippys värld
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet publish src -c Release -p:CompressionEnabled=false -o publish
+      - name: Prepare Pages and check offline assets
+        run: |
+          cd publish/wwwroot
+          test -s sw.js
+          test -s service-worker-assets.js
+          cp -r ../../legacy pixi
+          cp -r ../../legacy original
+          cd ../..
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+          python tests/smoke.py
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: publish/wwwroot
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    concurrency: github-pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
