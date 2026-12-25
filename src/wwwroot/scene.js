@@ -1,6 +1,6 @@
 import {forest,rimLight} from './forest.js';
 const worlds=[
- ['Fnisskogen','Herr Hicka','Hicka bort tre bubblor','Första skuttet','Snigelstigen','Över stock och sten'],
+ ['Fnisskogen','Herr Hicka','Hicka bort tre bubblor','Morgongläntan','Fjärilsdalen','Trädtopparna'],
  ['Godislandet','Prinsessan Pudding','Studsa på puddingen','Kolakroken','Kakbacken','Sockervaddsbron'],
  ['Bubbelbukten','Kapten Bläckfis','Lossa tre knutar','Korallrevet','Manetdansen','Pärlströmmen'],
  ['Kuddhimlen','Snarkus Maximus','Väck nallen','Får på vift','Fjäderfallet','Drömflykten'],
@@ -8,7 +8,7 @@ const worlds=[
 ];
 // Obstacle centers and heights are shared with the physics engine.
 const routes=[
- [[910,69],[1820,69]],[[730,72],[1250,95],[1970,68],[2690,88]],[[690,80],[1390,90],[1900,75],[3220,95],[3810,80]],
+ [[910,69],[1820,69]],[[730,72],[1250,95],[1610,108],[2250,68],[2690,88]],[[690,80],[1390,90],[1900,75],[3220,95],[3810,80]],
  [[800,76],[1420,110],[2010,70]],[[625,82],[1120,95],[1760,85],[2310,105],[3020,75]],[[725,93],[1350,114],[3260,110],[3840,80],[4380,112]],
  [[770,80],[1640,110],[2360,122]],[[880,98],[1780,126],[3160,105],[3910,115]],[[740,100],[1460,128],[2200,115],[3020,105],[3830,98],[4550,124]],
  [[680,88],[1290,115],[1940,110],[3260,95]],[[780,115],[1340,126],[2060,130],[2600,100],[3240,110]],[[750,96],[1440,126],[3200,90],[3890,122],[4540,116],[5120,90]],
@@ -19,7 +19,7 @@ const routes=[
 const tails=[
  [[690,68],[670,85],[590,76],[660,96]],
  [[610,80],[500,98],[385,74],[590,115],[520,84]],
- [[580,90],[380,85],[490,115],[330,85],[620,122],[430,95]],
+ [[580,90],[380,-70],[490,115],[330,85],[620,-82],[430,95]],
  [[590,80],[395,115],[610,-78],[520,115],[350,95],[480,122]],
  [[510,90],[310,125],[610,-85],[380,110],[490,88],[300,125],[530,100]],
  [[560,-80],[420,119],[290,92],[540,100],[300,140],[560,-88],[470,120]],
@@ -46,7 +46,7 @@ const encore=[
  [[470,-97],[380,108],[164,155],[164,180]]
 ];
 const dollhouse=20;
-function design(n,replay=false){
+export function design(n,replay=false){
  if(n===dollhouse){
   // Three play areas. Each kitten sits over a low, fixed obstacle.
   const obstacles=[[710,78],[1250,92],[1710,108],[2170,82,72,4.2],
@@ -79,6 +79,11 @@ function design(n,replay=false){
   if(stream)items.push([2340,305],[2480,387],[2620,285]);
  }
  const stars=boss?[]:[ [obstacles[0][0]-117,285], [stream?2500:obstacles[Math.floor(obstacles.length/2)][0]+80,stream?449:361], [goal-288,302] ];
+ if(world===0&&!boss){
+  // Optional high route: launch from the log to reach the star above the main path.
+  stars[2]=[[4740,447],[4395,463],[5410,470]][part];
+  if(part===1)stars[1]=[1745,452];
+ }
  return {world,part,boss,arena,stream,obstacles,goal,items,stars,gravity:[1,.94,.68,.78,1][world],name:worlds[world][boss?1:part+3]};
 }
 let dispose;
@@ -257,6 +262,11 @@ export async function start(root, game) {
    reed.start(start);reed.stop(start+.23);
   }
   let arenaTime=0,level=save.at,plan,hearts=[],tally=0,starMask=0,bossHits=0,cool=0,levelTime=0,celebration=0,oldVy=0,oldRide=0;
+  let chapter=0,captionUntil=0,bubblePopped=false,hugFrom=0;
+  function caption(text){
+   $('#banner').textContent=text;
+   captionUntil=levelTime+1.65;
+  }
   let page=0,menuIndex=0,menuButtons=[],navHeld=0;
   const count=m=>m.toString(2).split('1').length-1;
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -266,6 +276,9 @@ export async function start(root, game) {
   const pal=sprite('pal0'),target=sprite('heart'),guide=new PIXI.Graphics();
   pal.anchor.set(.5,1);target.anchor.set(.5);app.stage.addChild(guide);
   const friends=Array.from({length:5},(_,i)=>{const a=sprite('pal'+i);a.visible=false;a.anchor.set(.5,1);return a});
+  const partyHearts=Array.from({length:8},()=>{
+   const s=sprite('heart');s.visible=false;s.anchor.set(.5);return s;
+  });
   const particles=[],colors=[0xffbd36,0xfa6093,0x7debfc,0xfffcf4,0xa9ea66];
   function burst(x,y,n=12){
    for(let i=0;i<n;i++)particles.push({x,y,vx:Math.random()*450-225,vy:-80-Math.random()*360,t:.6+Math.random()*.5,color:colors[i%5]});
@@ -275,9 +288,15 @@ export async function start(root, game) {
     $('#score').innerHTML='<img alt="Hjärtan" src="heart.webp">'+tally+'/'+plan.items.length+' <img alt="Kattungar" src="kitten.webp">'+count(starMask)+'/3';
     return;
    }
+   if(level===3){
+    $('#score').innerHTML=[0,1,2].map(i=>'<img alt="" src="'+src('heart')+'" style="opacity:'+(i<bossHits?1:.27)+'">').join('');
+    return;
+   }
    $('#score').innerHTML=plan.boss?'♥ '+bossHits+' / 3':'<img alt="Hjärtan" src="'+src('heart')+'">'+tally+'/'+plan.items.length+' <b>★ '+count(starMask)+'</b>';
   }
   function select(n){
+   for(const s of partyHearts)s.visible=false;
+   chapter=captionUntil=0;bubblePopped=false;
    friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[19]);
    const track=themeFor(plan);
    if(music.getAttribute('src')!==track){music.pause();music.src=track}
@@ -339,6 +358,15 @@ export async function start(root, game) {
   function decorate(dt,cam,x,y,face,air,ride){
    const w=plan.world;
    guide.clear();atmosphere(w,cam);
+   if(w===0)for(const {x:hx,y:hy,hit} of hearts){
+     if(hy>440&&hit===null&&hx!==2500&&hx-cam>-50&&hx-cam<W+140){
+      // A dotted arc starts on the optional upper path.
+      for(let j=1;j<=4;j++){
+       const u=j/5;
+       guide.circle(hx-cam-139*(1-u),floor-hy+235*(1-u)**2+48,3+j*.6).fill({color:0xffe189,alpha:.9});
+      }
+     }
+   }
    const hint=plan.obstacles.find(([pos,h])=>pos-x>50&&pos-x<230&&h>y);
    if(hint&&!air){
     const a=hint[0]-cam,b=floor-hint[1]-60+Math.sin(now*6)*10;
@@ -359,9 +387,15 @@ export async function start(root, game) {
     const t=arenaTime,k=bossHits;
     cool=Math.max(0,cool-dt);
     // Each friend has a different rhythm. Targets wait indefinitely and never hurt Skippy.
-    const bx=850+35*Math.sin(t*1.8);
+    const bx=850+35*Math.sin(t*1.8)+(w===0?Math.max(0,x-offset-625):0);
     let tx,ty;
-    if(w===0){tx=680-450*Math.min(1,(t%4)/3);ty=265+55*Math.sin(t*2)}
+    if(w===0){
+     // Each bubble drifts into reach of a normal jump, even if the player runs past.
+     if(!air)bubblePopped=false;
+     const center=Math.max(230,Math.min(990,x-offset));
+     tx=center+58*Math.sin(t*1.65+k);
+     ty=294+17*k+17*Math.sin(t*2);
+    }
     if(w===1){tx=bx;ty=274+Math.sin(t*4)*42}
     if(w===2){tx=[435,760,310][Math.min(2,k)];ty=245+Math.sin(t*2)*75}
     if(w===3){tx=555+220*Math.sin(t*1.25);ty=235+65*Math.cos(t*2.5)}
@@ -382,24 +416,32 @@ export async function start(root, game) {
     pal.position.set(offset+bx-cam,floor+9);pal.width=(w===1?300:330)*(1+pulse);pal.height=h*(1-pulse);
     pal.rotation=.045*Math.sin(t*3);
     if(w===1)tx=offset+bx;
-    target.visible=!celebration;
-    if(w===0&&!celebration){
+    target.visible=!celebration&&(w!==0||(!bubblePopped&&!cool));
+    if(w===0&&target.visible){
      guide.circle(tx-cam-21,floor-ty-24,9).fill(0xffffff);
      guide.circle(tx-cam,floor-ty,60).stroke({color:0x88f8ff,width:6,alpha:.61});
     }
     target.texture=tex[w===4?'heart':'pal5'];
     target.position.set(tx-cam,floor-ty);
     target.width=target.height=84+8*Math.sin(t*6);
-    if(!celebration){
+    if(target.visible){
      guide.circle(tx-cam,floor-ty,54).fill({color:0xffffff,alpha:.14}).stroke({color:0xfffce9,width:4});
-     const reach=Math.min(620,123+Math.max(0,t-14)*12);
+     const reach=w===0?215:Math.min(620,123+Math.max(0,t-14)*12);
+     if(w===0&&!air&&x>=offset){
+      const a=tx-cam,b=floor-ty+100+8*Math.sin(t*6);
+      guide.moveTo(a-17,b).lineTo(a,b-17).lineTo(a+17,b).stroke({color:0xffffff,width:8,cap:'round'});
+     }
      if(tx-cam<60||tx-cam>W-60){
       const sign=tx-cam<60?-1:1,edge=sign<0?56:W-56;
       guide.moveTo(edge,floor-292).lineTo(edge+25*sign,floor-267).lineTo(edge,floor-242).stroke({width:12,color:0xfff6b3,cap:'round'});
      }
      if(x>=offset&&!cool&&air&&y>65&&Math.abs(tx-x)<reach&&Math.abs(y+115-ty)<150){
-      bossHits++;cool=1.15;burst(tx,ty,24);fx(true);hud();
-      if(bossHits===3){celebration=level===19?3.7:1.65;burst(x,260,65)}
+      bossHits++;bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
+      if(bossHits===3){
+       celebration=w===0?3.6:level===19?3.7:1.65;
+       if(w===0){hugFrom=offset+bx;caption('Kramkalaset')}
+       burst(x,260,65);
+      }
      }
     }
    }
@@ -413,6 +455,26 @@ export async function start(root, game) {
     pal.width=pal.height=220+Math.sin(now*11)*11;
     target.visible=true;target.texture=tex.heart;target.width=target.height=99+12*Math.sin(now*8);
     target.position.set(x-cam+face*62,floor-250+Math.sin(now*6)*6);
+    if(level===3){
+     const age=3.6-celebration,approach=smooth((age-.28)/1.02);
+     const hug=smooth((age-1.08)/.37),bounce=14*Math.sin(age*7)*Math.exp(-age);
+     partyHearts.forEach((s,i)=>{
+      const u=(age-.45-.14*(i%4))/2.4;
+      s.visible=u>0&&u<1;
+      if(!s.visible)return;
+      const side=i<4?-1:1;
+      const distance=150+(i%4)*44+Math.sin(u*5+i)*28;
+      s.position.set(x-cam+face*67+side*distance,floor-65-320*u+12*Math.sin(u*9+i));
+      s.rotation=side*.24*Math.sin(u*8);
+      s.width=s.height=(28+i%3*9)*Math.sin(Math.PI*u)**.5;
+     });
+     pal.x=hugFrom+(x+face*(181-30*hug)-hugFrom)*approach-cam;
+     pal.y=floor+5-42*Math.sin(Math.PI*approach)+bounce;
+     pal.rotation=-face*.12*hug;
+     pal.width=330-88*approach;pal.height=309-81*approach;
+     target.position.set(x-cam+face*62,floor-310+8*Math.sin(now*6));
+     target.width=target.height=84+32*hug+8*Math.sin(age*10);
+    }
     celebration-=dt;if(celebration<=0){celebration=0;completed()}
    }
    if(save.style){
@@ -839,7 +901,7 @@ export async function start(root, game) {
     button('Spela igen ↻',()=>play(dollhouse));
     primary.textContent='Huvudmeny';primary.onclick=()=>change('title');
    }else if(next==='win'){
-    title.textContent=plan.boss?'En ny vän!':'Heja Junie!';
+    title.textContent=level===3?'Kramkalaset ♥':plan.boss?'En ny vän!':'Heja Junie!';
     strap.textContent=plan.boss?worlds[plan.world][1]:'♥ '+tally+' / '+plan.items.length+'    ★ '+count(starMask)+' / 3';
     if(adult&&plan.boss)button('<img alt="Vän" src="'+src('pal'+plan.world)+'">',()=>change('home'));
     if(adult){button('Igen ↻',()=>play(level));button('Banor',map)}
@@ -1068,10 +1130,14 @@ export async function start(root, game) {
    if(hold){last=0;raf=requestAnimationFrame(tick);return}
    if(mode==='play'){
     levelTime+=dt;
-    $('#banner').style.opacity=!bannerDone&&levelTime<2.4?'1':'0';
+    $('#banner').style.opacity=levelTime<captionUntil||(!bannerDone&&levelTime<2.4)?'1':'0';
     if(celebration){dir=0;queued=false}
     let [x,y,face,mask,win,vx,vy,prep,land,air,ride,timer,origin,glide,action,...heights]=game.invokeMethod('Step',dt,dir,queued,reset,heldJump&&!celebration);
     plan.obstacles.forEach((p,i)=>{p[1]=heights[i]});
+    if(level===0){
+     if(!chapter&&x>=1500){chapter=1;caption('Svampängen')}
+     if(chapter===1&&x>=2030){chapter=2;caption('Plaskebäcken')}
+    }
     const restarting=reset;
     if(reset){wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
@@ -1234,7 +1300,7 @@ export async function start(root, game) {
      if(flat&&inFlight)flight.rotation+=face*.045*spin*Math.sin(now*30);
     }
     if(win&&!plan.boss&&!celebration&&mode==='play'){celebration=1.35;burst(x,260,55);fx(true)}
-    drawForest(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting);
+    drawForest(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting,level===3&&celebration>0);
     app.render();
    }
    raf=requestAnimationFrame(tick);
