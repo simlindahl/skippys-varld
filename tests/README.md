@@ -6,10 +6,20 @@ Testet stegar spelets tick i 50 ms åt gången. Det ger jämförbara bilder vid 
 
 ## Så uppstår djupet
 
-[forest.js](../src/wwwroot/forest.js) skapar filttexturer vid start. [scene.js](../src/wwwroot/scene.js) flyttar sedan lagren med olika andelar av kamerans förflyttning. När kameran rör sig 100 enheter glider kullarna 16, träden 48, marken 100 och de närmaste bladen 126 enheter åt motsatt håll. Blommorna använder samma koordinater som marken så att de kan reagera på Skippys position. Kamerans framförhållning filtreras separat från fysiken.
+[forest.js](../src/wwwroot/forest.js) läser in de handsydda lagren från fyra WebP-bilder. [scene.js](../src/wwwroot/scene.js) flyttar sedan lagren med olika andelar av kamerans förflyttning. När kameran rör sig 100 enheter glider kullarna 16, träden 48, marken 100 och de närmaste bladen 126 enheter åt motsatt håll. Blommorna använder samma koordinater som marken så att de kan reagera på Skippys position. Kamerans framförhållning filtreras separat från fysiken.
 
-## Första hoppet
+## Fnisskogen
+
+75 % handsydd sagovärld och 25 % miniatyrskog. Mossgrönt, solgult och varm gräddvit tråd mot blå väv. Referensens sömmar på himlen är avsiktligt borttagna i spelet. Behåll öppet utrymme kring Skippy och samlarföremålen. Kantljuset på Skippy använder WebGL. I Canvas-läget visas samma material utan ljusfiltret.
+
+![Koncept före beslutet om obruten himmel](concept.webp)
+
+### Första hoppet
 
 | Före | Efter |
 |---|---|
 | ![Före](before.jpg) | ![Efter](after.jpg) |
+
+![Samma hopp i 20∶9](wide.jpg)
+
+![Bäcken med svamp och anka](brook.jpg)

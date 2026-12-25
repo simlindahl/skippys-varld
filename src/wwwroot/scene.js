@@ -1,4 +1,4 @@
-import {forest} from './forest.js';
+import {forest,rimLight} from './forest.js';
 const worlds=[
  ['Fnisskogen','Herr Hicka','Hicka bort tre bubblor','Första skuttet','Snigelstigen','Över stock och sten'],
  ['Godislandet','Prinsessan Pudding','Studsa på puddingen','Kolakroken','Kakbacken','Sockervaddsbron'],
@@ -92,7 +92,7 @@ export async function start(root, game) {
  try {
   await app.init({canvas, preference:'webgl',antialias:true,autoStart:false,background:0x9bd4ef});
   const tex={};
-  await Promise.all('dollhouse kitten sky hills cloud grass idle blink stride heart log flag mushroom duck water world1 world2 world3 world4 pal0 pal1 pal2 pal3 pal4 pal5 prop1 prop2 prop3 prop4 prop5 prop6 prop7 prop8 hat0 hat1 hat2 hat3 hat4 hat5'.split(' ').map(async name=>{
+  await Promise.all('f-sky f-leaves f-terrain f-props dollhouse kitten cloud grass idle blink stride heart flag mushroom duck water world1 world2 world3 world4 pal0 pal1 pal2 pal3 pal4 pal5 prop1 prop2 prop3 prop4 prop5 prop6 prop7 prop8 hat0 hat1 hat2 hat3 hat4 hat5'.split(' ').map(async name=>{
    const image=new Image();
    image.src=assets[name]||name+'.webp';
    await image.decode();
@@ -103,8 +103,8 @@ export async function start(root, game) {
    app.stage.addChild(s);
    return s;
   }
-  const sky=sprite('sky'), clouds=[sprite('cloud'),sprite('cloud'),sprite('cloud')];
-  const hills=[sprite('hills'),sprite('hills')], grass=[sprite('grass'),sprite('grass')];
+  const sky=sprite('f-sky'), clouds=[sprite('cloud'),sprite('cloud'),sprite('cloud')];
+  const grass=[sprite('grass'),sprite('grass')];
   const earth=new PIXI.TilingSprite({texture:tex.grass,width:1,height:1});app.stage.addChild(earth);
   const g=tex.grass;
   earth.texture=new PIXI.Texture({source:g.source,frame:new PIXI.Rectangle(0,g.height-57,g.width,57)});
@@ -202,7 +202,7 @@ export async function start(root, game) {
   const count=m=>m.toString(2).split('1').length-1;
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   const layouts=Array.from({length:21},(_,i)=>design(i,true));
-  const logs=Array.from({length:Math.max(...layouts.map(l=>l.obstacles.length))},()=>sprite('log')),flag=sprite('flag');
+  const logs=Array.from({length:Math.max(...layouts.map(l=>l.obstacles.length))},()=>sprite('f-props')),flag=sprite('flag');
   const collectibles=Array.from({length:Math.max(...layouts.map(l=>l.items.length+l.stars.length))},()=>sprite('heart'));
   const pal=sprite('pal0'),target=sprite('heart'),guide=new PIXI.Graphics();
   pal.anchor.set(.5,1);target.anchor.set(.5);app.stage.addChild(guide);
@@ -227,13 +227,16 @@ export async function start(root, game) {
    arenaTime=0;bannerDone=false;reset=true;run=28/60;tally=starMask=bossHits=levelTime=celebration=previous=oldVy=oldRide=0;
    particles.length=0;cool=.45;wasRiding=false;lastDuck=2500;returnTime=0;
    const w=plan.world;
-   sky.texture=tex[plan.bonus?'dollhouse':w?'world'+w:'sky'];
+   sky.texture=tex[plan.bonus?'dollhouse':w?'world'+w:'f-sky'];
    shore.visible=!plan.bonus;rug.visible=!!plan.bonus;
-   hills.forEach(s=>s.visible=!w);
-   clouds.forEach(s=>s.visible=!w||w===3);
+   const inForest=w===0&&!plan.bonus;
+   root.classList.toggle('forest',inForest);
+   if(light)for(const pose of [runner,resting,bunny,flight])pose.filters=inForest?[light]:null;
+   for(const s of [...grass,earth])s.visible=!inForest;
+   clouds.forEach(s=>s.visible=w===3);
    [...grass,earth].forEach(s=>s.tint=[0xffffff,0xffb5c8,0x7ceeff,0xdac6ff,0xa19bdd][w]);
    cap.texture=tex[w?'prop'+(w+4):'mushroom'];
-   logs.forEach((s,i)=>{s.visible=i<plan.obstacles.length;s.texture=tex[plan.bonus?(i<4?'prop3':i<9?'prop5':'prop4'):w?'prop'+w:'log']});
+   logs.forEach((s,i)=>{s.visible=i<plan.obstacles.length;s.texture=tex[plan.bonus?(i<4?'prop3':i<9?'prop5':'prop4'):w?'prop'+w:'feltLog']});
    pal.texture=tex['pal'+w];pal.visible=target.visible=plan.boss;flag.visible=!plan.boss;
    for(const s of collectibles)s.visible=false;
    hearts=[...plan.items,...plan.stars].map(([x,y],i)=>{
@@ -923,7 +926,8 @@ export async function start(root, game) {
    width=Math.max(width,W+1);
    pair.forEach((s,i)=>place(s,i*width-offset%width,y,width+1,height));
   }
-  const drawForest=forest(app.stage,shore);
+  const light=flat?null:rimLight();
+  const drawForest=forest(app.stage,shore,tex,sky);
   function tick(ms){
    if((hold&&hold.id!=='pad')||portrait.matches){last=0;raf=requestAnimationFrame(tick);return}
    const dt=last?timeScale*Math.min(.066,(ms-last)/1000):0;last=ms;
@@ -962,9 +966,10 @@ export async function start(root, game) {
       for(let j=0;j<6;j++)rug.circle(left+20+j*40,floor+22,4).fill(0xffe6d8);
       rug.star(left+120,floor+86,5,24).fill({color:0xfff5df,alpha:.52});
      }
-    }else place(sky,(W-skyWidth)*.88,0,skyWidth,skyHeight);
-    clouds.forEach((s,i)=>place(s,(95+i*W*.56-cam*.05),plan.world===0?H*(.10+i%2*.045):H*.13+i%2*H*.15,209,107));
-    tiles(hills,cam*.16,floor-347,2522,420);
+    }else if(plan.world!==0){
+     place(sky,(W-skyWidth)*.88,0,skyWidth,skyHeight);
+    }
+    if(plan.world===3)clouds.forEach((s,i)=>place(s,95+i*W*.56-cam*.05,H*.13+i%2*H*.15,209,107));
     tiles(grass,cam,floor-57,2760,231);
     place(earth,0,floor+173,W,Math.max(1,H-floor-172));earth.tilePosition.x=-cam;earth.tileScale.set(2760/g.width,1.35);
     const nearWater=plan.stream&&cam<3000&&cam+W>2050;
