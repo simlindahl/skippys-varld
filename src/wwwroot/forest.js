@@ -70,7 +70,7 @@ export function forest(stage,shore,tex,sky){
   trees.forEach((s,i)=>{
    const j=i%5;
    s.texture=j%2?apple:oak;
-   s.position.set(wrap([36,807,1580,1940,2370][j]+3120*Math.floor(i/5)-cam*.48+240,6240)-240,floor-12);
+   s.position.set(wrap([36,807,1830,2170,2690][j]+3120*Math.floor(i/5)-cam*.48+240,6240)-240,floor-12);
    s.visible=s.x<w+220;
    const size=[.62,.36,.61,.37,.48][j];
    const sunX=sky.x+1320*scale;
