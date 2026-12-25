@@ -1,0 +1,61 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fnisskogen · Unity</title><link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:#c3edf3;color:#4a335c;font:bold 22px system-ui;overflow:hidden}
+canvas,#rotate{position:fixed;inset:0;width:100%;height:100%}
+button,output,aside{position:fixed;background:#fffcf0eb;color:inherit;border:4px solid white;border-radius:4em;box-shadow:0 6px 0 #53305240;font:inherit;padding:.35em .8em}
+button{width:18vmin;height:18vmin;font-size:9vmin;bottom:5%;padding:0;background:#ffe38a}
+button:active{transform:translateY(5px)}
+#jump{right:4%;background:#ff99bd;color:white}
+#jump.ready{animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.13);box-shadow:0 0 28px white}}
+#score{left:3%;top:4%;color:#bb3867}aside{right:3%;top:4%;font-size:14px}
+#start{left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:auto;font-size:5vmin;padding:.45em 1em}
+#rotate{display:none;background:#fff2cf;place-items:center}
+@media(orientation:portrait){#rotate{display:grid}}
+</style>
+<canvas id="game"></canvas><output id="score">♥ 0 / 7</output><aside id="meter">Unity</aside>
+<div id="pad" hidden><button data-key="1" style="left:4%" aria-label="Vänster">◀</button><button data-key="2" style="left:26vmin" aria-label="Höger">▶</button><button data-key="4" id="jump" aria-label="Hoppa">↑</button></div>
+<button id="start" disabled>Fnisskogen …</button><div id="rotate">↻ Vänd på plattan</div>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script><script>
+const el=id=>document.getElementById(id),start=el('start'),pad=el('pad'),held=new Map();
+let ready=false,paused=true,win=false,reset=false,controller=false,edge=0,frames=0,last=0,oldA=false;
+function pause(){paused=true;held.clear();edge=0;pad.hidden=true;start.hidden=false;if(ready)start.textContent=win?'↻ Igen':'▶ Fnisskogen'}
+function play(){if(!ready||innerHeight>innerWidth)return;reset=win;win=false;paused=false;start.hidden=true;pad.hidden=controller}
+start.onclick=play;
+oncontextmenu=e=>e.preventDefault();
+onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};
+window.addEventListener('gamepaddisconnected',()=>{if(controller){controller=false;pause()}});
+onpointerdown=e=>{controller=false;pad.hidden=paused};
+for(const b of pad.children){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.set(e.pointerId,+b.dataset.key);edge|=+b.dataset.key};
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>held.delete(e.pointerId);
+}
+onkeydown=e=>{const k={ArrowRight:2,ArrowLeft:1,Space:4,ArrowUp:4}[e.code];if(!k)return;e.preventDefault();if(e.repeat)return;if(paused){play();return}held.set(e.code,k);edge|=k};
+onkeyup=e=>held.delete(e.code);
+window.showForest=(n,state)=>{el('score').textContent='♥ '+n+' / 7';el('jump').classList.toggle('ready',state===1||state===2);if(state===3){win=true;pause()}};
+window.readForest=()=>{
+ if(innerHeight>innerWidth&&!paused)pause();
+ let bits=edge;edge=0;
+ for(const v of held.values())bits|=v;
+ const g=Array.from(navigator.getGamepads?.()||[]).find(g=>g&&g.mapping==='standard');
+ const a=!!g?.buttons[0]?.pressed;
+ if(g){
+ const d=(g.axes[0]<-.35||g.buttons[14]?.pressed?1:0)|(g.axes[0]>.35||g.buttons[15]?.pressed?2:0);
+ if(d||a){controller=true;pad.hidden=true}
+ if(paused&&a&&!oldA)play();else bits|=d|(a?4:0)
+ }
+ oldA=a;
+ if(paused){last=performance.now();frames=0;return 16;}
+ const t=performance.now();frames++;if(t-last>=1000){el('meter').textContent='Unity · '+Math.round(frames*1000/(t-last))+' FPS';frames=0;last=t}
+ if(reset){reset=false;return 8}
+ return bits;
+};
+if('serviceWorker' in navigator){
+ const had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.oncontrollerchange=()=>{if(had)location.reload()};
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(console.warn)
+}
+createUnityInstance(el('game'),{dataUrl:'Build/{{{ DATA_FILENAME }}}',frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}',codeUrl:'Build/{{{ CODE_FILENAME }}}',devicePixelRatio:1,productName:'Fnisskogen',companyName:'Skippy',productVersion:'0.1'},p=>start.textContent='Fnisskogen · '+Math.round(100*p)+' %').then(()=>{ready=true;start.disabled=false;pause()}).catch(e=>{start.textContent='Kunde inte starta';console.error(e)});
+</script></html>
