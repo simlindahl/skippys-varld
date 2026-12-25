@@ -31,9 +31,10 @@ svg{width:55%;height:55%;fill:currentColor;filter:drop-shadow(0 .45vmin #7231424
 @keyframes pop{45%{transform:scale(1.55) rotate(-12deg)}}
 #veil,#rotate{display:grid;place-content:center;justify-items:center;text-align:center;background:linear-gradient(#31728533,transparent 65%,#31413225)}
 #veil{padding-bottom:12vh}
-#brand{color:#fffce3;letter-spacing:.13em;text-transform:uppercase;text-shadow:0 .4vmin #784768,0 0 1vmin #784768;transform:rotate(-3deg)}
+#brand{margin-bottom:3vmin;color:#fffce3;letter-spacing:.13em;text-transform:uppercase;text-shadow:0 .4vmin #784768,0 0 1vmin #784768;transform:rotate(-3deg)}
 h1{font-size:clamp(34px,10vw,15vmin);margin:0 0 5vmin;letter-spacing:-.06em;line-height:1.16;color:#fff4ab;transform:rotate(-3deg);-webkit-text-stroke:1.6vmin #673657;paint-order:stroke fill;text-shadow:0 1.3vmin #673657,0 2vmin 3vmin #71375166}
-#start{width:22vmin;height:22vmin}
+#start{margin-left:10vmin;width:22vmin;height:22vmin}
+#veil.won #start{margin-left:0;position:fixed;right:13vw;bottom:15vh;font-size:12vmin}
 #start:disabled{background:#694871;box-shadow:none;cursor:default}
 #rotate{display:none;background:#fff2cf;gap:3vmin;z-index:5}
 #rotate img{width:35vmin;border-radius:28%}
@@ -56,18 +57,21 @@ h1{font-size:clamp(34px,10vw,15vmin);margin:0 0 5vmin;letter-spacing:-.06em;line
 const el=id=>document.getElementById(id), start=el('start'), pad=el('pad'), held=new Map();
 const score=el('score'), pauseButton=el('pause'), veil=el('veil');
 for(let i=0;i<7;i++)score.appendChild(document.createElement('span')).textContent='♥';
+let loaded=false,scene=false;
+function enterForest(){if(loaded&&scene&&!ready){ready=true;veil.style.visibility="";start.disabled=false;pause()}}
 let ready=false, paused=true, win=false, reset=false, controller=false, edge=0, frames=0,last=0;
 let active=-1, prev=0, started=false, blockJump=false;
 function pause(){
   held.clear();edge=0;paused=true;
   pad.hidden=pauseButton.hidden=true;veil.hidden=false;
   if(!ready)return;
+  veil.classList.toggle('won',win);
   veil.querySelector('h1').textContent=win?'Hurra!':started?'Paus':'Fnisskogen';
   start.setAttribute('aria-label',win?'Spela igen':started?'Fortsätt':'Spela');
   start.innerHTML=win?'↻':el('right').innerHTML;
 }
 function play(){
-  if(!ready||innerHeight>innerWidth||document.hidden)return;
+  if(!ready||portrait.matches||document.hidden)return;
   started=true;reset=reset||win;win=false;paused=false;
   score.hidden=pauseButton.hidden=false;veil.hidden=true;pad.hidden=controller;
   last=performance.now();frames=0;
@@ -75,7 +79,9 @@ function play(){
 start.onclick=play;pauseButton.onclick=pause;
 oncontextmenu=e=>e.preventDefault();
 onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};
-onresize=()=>{if(innerHeight>innerWidth&&!paused)pause()};
+const portrait=matchMedia('(orientation:portrait)');
+portrait.addEventListener('change',e=>{if(e.matches&&!paused)pause()});
+window.addEventListener('resize',()=>{if(portrait.matches&&!paused)pause()});
 function disconnect(){controller=false;active=-1;prev=0;pause()}
 window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===active)disconnect()});
 onpointerdown=()=>{controller=false;active=-1;pad.hidden=paused};
@@ -95,12 +101,14 @@ onkeydown=e=>{
 };
 onkeyup=e=>held.delete(e.code);
 window.showForest=(n,state)=>{
+  scene=true;enterForest();
   score.setAttribute('aria-label',n+' av 7 hjärtan');
   Array.from(score.children).forEach((heart,i)=>heart.classList.toggle('got',i<n));
   el('jump').classList.toggle('ready',state===1||state===2);
   if(state===3){win=true;pause()}
 };
 window.readForest=()=>{
+  if(portrait.matches&&!paused)pause();
   let bits=edge;edge=0;
   for(const v of held.values())bits|=v;
   const pads=navigator.getGamepads?.()||[];
@@ -136,6 +144,6 @@ if(typeof createUnityInstance!=='function')failure();
 else createUnityInstance(el('game'),{
   dataUrl:'Build/{{{ DATA_FILENAME }}}',frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}',codeUrl:'Build/{{{ CODE_FILENAME }}}',
   devicePixelRatio:1,productName:'Fnisskogen',companyName:'Skippy',productVersion:'0.2'
-},p=>start.textContent=Math.round(100*p)+' %').then(()=>{ready=true;start.disabled=false;pause()}).catch(failure);
+},p=>start.textContent=Math.round(100*p)+' %').then(()=>{loaded=true;if(!scene)veil.style.visibility="hidden";enterForest()}).catch(failure);
 </script>
 </html>
