@@ -116,48 +116,88 @@ export async function start(root, game) {
   app.stage.addChild(rings);
   const duck=sprite('duck'),cap=sprite('mushroom');
   duck.anchor.set(.5,.91);cap.anchor.set(.5,.98);
-  let returnTime=0,lastDuck=2500,wasRiding=false;
+  let springFired=false,returnTime=0,lastDuck=2500,wasRiding=false;
   function creek(cam,x,y,face,ride,t,origin){
    const left=2350-cam,right=2650-cam;
-   // A narrow cut at the stream is enough; the land above it is already transparent.
    banks.clear().roundRect(-8000,floor-30,8000+left,H+300,29)
     .roundRect(right,floor-30,8000,H+300,29).fill(0xffffff);
-   const wave=Math.sin(now*3);
+   const wave=Math.sin(now*3),waterline=floor+45+wave*3;
    place(pool,left-10,floor+4+wave*3,320,Math.max(215,H-floor+30));
-   const squeeze=ride===1?smooth((t-.21)/.15):0;
-   const after=Math.max(0,t-.36);
-   const recoil=ride===1&&t>.36?Math.exp(-after*8)*Math.cos(24*after):1;
-   const bow=squeeze*recoil;
+   rings.clear();
+
+   // Sync the compression with the falling paws, then overshoot and settle.
+   const spring=ride===1, launch=t-.36;
+   const bow=!spring?0:launch<0?smooth((t-.155)/.205):
+    Math.exp(-launch*9)*Math.cos(launch*26);
+   const breathe=2*wave*(1-Math.abs(bow));
    cap.position.set(2250-cam,floor+7);
-   cap.width=171+24*bow;cap.height=119-49*bow+2*Math.sin(now*3);
+   cap.width=171+28*bow-breathe;cap.height=119-38*bow+breathe;
+   cap.rotation=spring?.054*Math.sin(t*17)*Math.abs(bow):0;
+   if(spring&&launch>0&&launch<1){
+    // A fan of staggered arcs, behind the cap and clear of the rider.
+    for(let i=0;i<16;i++){
+     const side=i%2?1:-1;
+     const u=(launch-.018*(i%4))/(.64+.07*(i%5));
+     if(u<=0||u>=1)continue;
+     const px=cap.x+side*(42+u*(52+(i*31)%89))+8*Math.sin(i+u*5);
+     const py=floor-62-(55+(i*23)%94)*4*u*(1-u)+u*39;
+     const r=(3+i%5)*smooth(u/.15)*(1-smooth((u-.56)/.44));
+     const color=[0xffd26a,0xff967e,0xfff3bb][i%3];
+     if(i%4===0)rings.star(px,py,4,r*1.6,r*.52,i+u*3).fill(color);
+     else rings.circle(px,py,r).fill(color).circle(px-r*.25,py-r*.3,r*.4).fill(0xfffdeb);
+    }
+   }
+
    const bob=4*Math.sin(now*3.1),target=2500+18*Math.sin(now*1.6);
-   let dx=target,dy=floor+45+bob;
+   let dx=target,dy=floor+45+bob,squash=0,tilt=.065*Math.sin(now*3.1-.6);
    if(ride===2){
-    const catchUp=smooth(t/.23),exit=smooth((t-1.24)/.58);
-    dx=target+(x-target)*catchUp;
+    // Meet Skippy before the low point at 155 ms. The unloaded duck pops back up.
+    const board=smooth(t/.145),exit=smooth((t-1.24)/.58);
+    const start=origin>2350&&origin<2650?origin:target;
+    dx=start+(x+face*55-start)*board;
     dx+=(Math.max(2385,Math.min(2615,dx))-dx)*exit;
-    dy+=(floor-y+61-dy)*catchUp*(1-exit);
+    const age=Math.max(0,t-.155);
+    squash=.18*smooth(t/.155)*Math.exp(-age*7)*Math.cos(age*20)-.08*Math.sin(exit*Math.PI);
+    dy+=(floor-y+39+Math.max(0,y)*.72-36*squash-dy)*board*(1-exit);
+    tilt+=face*(.13*Math.sin(t*13)*Math.exp(-t*3)-.08*Math.sin(exit*Math.PI));
     wasRiding=true;lastDuck=dx;
    }else{
     if(wasRiding){wasRiding=false;returnTime=now}
     dx=lastDuck+(target-lastDuck)*smooth((now-returnTime)/.72);
+    if(spring)tilt+=.14*Math.sin(t*5);
    }
-   if(!ride&&x>2350&&x<2650&&y===0){dx=x;dy=floor+61}
+   if(!ride&&x>2350&&x<2650&&y===0){dx=x+face*55;dy=floor+39}
    duck.position.set(dx-cam,dy);
-   duck.rotation=.07*Math.sin(now*3.1-.6)+(ride===1?.16*Math.sin(t*5):0);
-   duck.scale.set((ride===2?face:1)*105/tex.duck.width,(91+bob*.35)/tex.duck.height);
-   rings.clear();
-   for(let i=0;i<3;i++){
-    const u=(now*.77+i/3)%1;
-    rings.ellipse(dx-cam,dy-1,39+u*51,6+u*12).stroke({color:0xffffff,width:3,alpha:.82*(1-u)});
+   duck.rotation=tilt;
+   duck.scale.set((ride===2?face:1)*105*(1+squash*.72)/tex.duck.width,
+    (91+bob*.35)*(1-squash)/tex.duck.height);
+
+   // Keep the wake on the water even while the duck climbs the bank.
+   const ripple=(center,u,size,strength)=>{
+    const rx=32+size*(1-(1-u)**2),ry=5+u*13;
+    const cx=Math.max(left+rx,Math.min(right-rx,center-cam));
+    const cy=waterline+u*16,alpha=strength*Math.sin(Math.PI*u);
+    rings.ellipse(cx,cy,rx,ry).stroke({color:0x1686b8,width:5,alpha:alpha*.5})
+     .ellipse(cx,cy-2,rx,ry).stroke({color:0xf0ffff,width:2.5,alpha});
+   };
+   for(let i=0;i<2;i++){
+    const u=(now*.85+i*.5)%1;
+    ripple(dx-(ride===2?face*u*71:0),u,ride===2?78:45,.69);
    }
-   if(ride===2&&t<.58){
-    for(let i=0;i<10;i++){
-     const u=t/.58;
-     rings.circle(origin-cam+(i-4.5)*u*24,floor+28-320*u*(1-u)*(1+i%3*.45),6*(1-u)).fill(0xbaf5ff);
+   if(ride===2&&t>.09&&t<1.09){
+    ripple(origin,t-.09,99,.94);
+    for(let i=0;i<12;i++){
+     const u=(t-.09-.016*(i%4))/(.39+.05*(i%5));
+     if(u<=0||u>=1)continue;
+     const px=origin-cam+(i%2?1:-1)*(26+u*(44+i*6));
+     const py=waterline-(46+(i*17)%65)*4*u*(1-u);
+     const r=(4+i%4)*(1-u*u);
+     rings.ellipse(px,py,r,r*(1+Math.abs(1-2*u)*.8)).fill(0x75dafa)
+      .circle(px-r*.2,py-r*.4,r*.47).fill(0xffffff);
     }
    }
   }
+
   const profileKey='skippy.v1';
   let save={at:0,open:0,stars:{},hearts:{},done:{},style:0,hat:-1,sound:true};
   try{Object.assign(save,JSON.parse(localStorage.getItem(profileKey)||'{}'))}catch{}
@@ -197,6 +237,25 @@ export async function start(root, game) {
    gain.gain.value=.32;node.buffer=sample;node.connect(gain);gain.connect(audioCtx.destination);
    node.start(0,ping?1.02:0,ping?.53:.36);
   }
+  // A short, nasal rubber-duck squeak. Only the start of a ride calls this.
+  function quack(){
+   if(!save.sound||!audioCtx||document.hidden)return;
+   const start=audioCtx.currentTime;
+   const reed=audioCtx.createOscillator(),beak=audioCtx.createBiquadFilter(),volume=audioCtx.createGain();
+   reed.type='sawtooth';
+   reed.frequency.setValueAtTime(285,start);
+   reed.frequency.exponentialRampToValueAtTime(430,start+.043);
+   reed.frequency.exponentialRampToValueAtTime(197,start+.204);
+   beak.type='bandpass';beak.Q.value=2.8;
+   beak.frequency.setValueAtTime(1540,start);
+   beak.frequency.linearRampToValueAtTime(860,start+.21);
+   volume.gain.setValueAtTime(0,start);
+   volume.gain.linearRampToValueAtTime(.22,start+.016);
+   volume.gain.exponentialRampToValueAtTime(.095,start+.16);
+   volume.gain.linearRampToValueAtTime(0,start+.225);
+   reed.connect(beak).connect(volume).connect(audioCtx.destination);
+   reed.start(start);reed.stop(start+.23);
+  }
   let arenaTime=0,level=save.at,plan,hearts=[],tally=0,starMask=0,bossHits=0,cool=0,levelTime=0,celebration=0,oldVy=0,oldRide=0;
   let page=0,menuIndex=0,menuButtons=[],navHeld=0;
   const count=m=>m.toString(2).split('1').length-1;
@@ -225,7 +284,7 @@ export async function start(root, game) {
    if(!plan.bonus){save.at=n;persist()}
    game.invokeMethod('Configure',plan.items,plan.obstacles,plan.goal,plan.stream,plan.gravity);
    arenaTime=0;bannerDone=false;reset=true;run=28/60;tally=starMask=bossHits=levelTime=celebration=previous=oldVy=oldRide=0;
-   particles.length=0;cool=.45;wasRiding=false;lastDuck=2500;returnTime=0;
+   particles.length=0;cool=.45;springFired=wasRiding=false;lastDuck=2500;returnTime=0;
    const w=plan.world;
    sky.texture=tex[plan.bonus?'dollhouse':w?'world'+w:'f-sky'];
    shore.visible=!plan.bonus;rug.visible=!!plan.bonus;
@@ -1013,11 +1072,13 @@ export async function start(root, game) {
     if(celebration){dir=0;queued=false}
     let [x,y,face,mask,win,vx,vy,prep,land,air,ride,timer,origin,glide,action,...heights]=game.invokeMethod('Step',dt,dir,queued,reset,heldJump&&!celebration);
     plan.obstacles.forEach((p,i)=>{p[1]=heights[i]});
+    const restarting=reset;
     if(reset){wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
     lift+=(Math.max(0,y-205)-lift)*(1-Math.exp(-11*dt));
     floor=baseline+lift;
-    if(wasFlying&&!air)impact=clamp(-lastYSpeed/760);
+    const landed=wasFlying&&!air;
+    if(landed)impact=clamp(-lastYSpeed/760);
     motion(dt,vx,vy,face,air,glide);
     queued=reset=false;now+=dt;
     // Filter only the camera lead. Input and collision timing stay unchanged.
@@ -1052,8 +1113,10 @@ export async function start(root, game) {
     for(const obj of [duck,cap,pool,rings])obj.visible=nearWater;
     if(nearWater)creek(cam,x,y,face,ride,timer,origin);
     else banks.clear().rect(0,0,W,H).fill(0xffffff);
-    if((vy>400&&oldVy<=0)||(!oldRide&&ride))fx();
-    if(land>.2&&oldVy< -300)burst(x,8,4);
+    if(ride===2&&!oldRide)quack();
+    else if(ride===1 ? timer>=.36&&!springFired : vy>400&&oldVy<=0)fx();
+    springFired=ride===1&&timer>=.36;
+    if(landed&&oldVy< -300&&plan.world!==0)burst(x,y+8,4);
     oldRide=ride;oldVy=vy;
     plan.obstacles.forEach(([pos,h],i)=>{
      const log=logs[i];log.visible=pos-cam>=-100&&pos-cam<=W+100;
@@ -1149,7 +1212,8 @@ export async function start(root, game) {
      if(stridePose)gallop(frame);else if(seated)bunny.anchor.set(.5,.96);
      const contact=stridePose?plant[frame]:0;
      ground.skew.x=tilt*(takeoff?1-smooth(flightAge/.145):1);
-     ground.position.set(bx,floor-y+contact-5*bound);
+     const floatLift=ride===2?Math.max(0,y)*.72*(1-smooth((timer-1.24)/.58)):0;
+     ground.position.set(bx,floor-y+contact-5*bound+floatLift);
      const scale=stridePose?287/512:255/tex.idle.width;
      ground.scale.set(face*scale/(1-squash*.56),scale*(1-squash));
     }
@@ -1170,7 +1234,7 @@ export async function start(root, game) {
      if(flat&&inFlight)flight.rotation+=face*.045*spin*Math.sin(now*30);
     }
     if(win&&!plan.boss&&!celebration&&mode==='play'){celebration=1.35;burst(x,260,55);fx(true)}
-    drawForest(plan,cam,W,H,floor,x,y,vx,now);
+    drawForest(plan,cam,W,H,floor,x,y,vx,now,dt,landed,impact,restarting);
     app.render();
    }
    raf=requestAnimationFrame(tick);
