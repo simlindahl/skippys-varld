@@ -7,7 +7,7 @@ on:
         type: string
   push:
     branches: [main]
-    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**']
+    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**', 'pixi/**']
 permissions:
   contents: read
 concurrency:
@@ -26,7 +26,30 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project Tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build PixiJS and Blazor WebAssembly
+        working-directory: pixi
+        run: |
+          set -euo pipefail
+          cmp src/wwwroot/index.html dist/index.html
+          dotnet publish src/Skippy.csproj -c Release -p:CompressionEnabled=false -o "$RUNNER_TEMP/pixi"
+          test -s "$RUNNER_TEMP/pixi/wwwroot/_framework/dotnet.js"
+          cp -R "$RUNNER_TEMP/pixi/wwwroot/_framework" dist/
+          node refresh.cjs
+          node --check dist/sw.js
+          node --input-type=module --check < dist/scene.js
+          node --input-type=module --check < dist/forest.js
+      - name: Reuse the public Unity site for Pixi-only pushes
+        id: unity
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: Web
+          key: unity-site-v1-${{ hashFiles('Assets/**', 'ProjectSettings/**', 'Packages/**') }}
       - name: Unity WebGL
+        if: steps.unity.outputs.cache-hit != 'true'
         env:
           AUTH: ${{ secrets.UNITY_BUILD_BASIC }}
           BUILD: ${{ inputs.build }}
@@ -57,6 +80,7 @@ jobs:
             curl -fsSL --proto '=https' "$url" -o web.zip
           fi
       - name: Validate PWA
+        if: steps.unity.outputs.cache-hit != 'true'
         run: |
           unzip -q web.zip -d out
           root=$(dirname "$(find out -name manifest.webmanifest -print -quit)")
@@ -68,6 +92,12 @@ jobs:
           cp -r "$root"/* Web/
           find Web -name '*DoNotShip*' -prune -exec rm -rf {} +
           ! find Web -type l | grep .
+      - name: Cache validated Unity output
+        if: github.event_name == 'push' && steps.unity.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Web
+          key: ${{ steps.unity.outputs.cache-primary-key }}
       - name: Keep the original prototype available for comparison
         env:
           AUTH: ${{ secrets.UNITY_BUILD_BASIC }}
@@ -75,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           # Let the nested app handle its own navigation and offline cache.
-          sed -i "s@if(e.request.method==='GET')@if(new URL(e.request.url).href.startsWith(self.registration.scope+'original/'))return;if(e.request.method==='GET')@" Web/sw.js
+          sed -i "s@if(e.request.method==='GET')@if(['original/','pixi/'].some(dir=>new URL(e.request.url).href.startsWith(self.registration.scope+dir)))return;if(e.request.method==='GET')@" Web/sw.js
           auth() { curl -fsS --max-time 90 -H "Authorization: Basic $AUTH" "$@"; }
           if ! auth "$BASE/2" > original.json || ! url=$(jq -er '.links.download_primary.href // .links.download.href' original.json); then
             echo '::warning::Unity build 2 is no longer available for comparison.'
@@ -94,6 +124,11 @@ jobs:
           node --check "$dir/sw.js"
           mkdir Web/original
           cp -r "$dir"/Build "$dir"/index.html "$dir"/sw.js "$dir"/manifest.webmanifest "$dir"/icon-*.png Web/original/
+      - name: Include PixiJS under its own scope
+        run: |
+          grep -q "'pixi/'" Web/sw.js
+          node --check Web/sw.js
+          cp -r pixi/dist Web/pixi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: Web
@@ -109,3 +144,4 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deploy
+
