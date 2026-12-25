@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 url = os.getenv("SKIPPY_URL", "http://localhost:8123/")
 tracks = {0:"meadow", 3:"hiccup", 4:"candy", 7:"pudding", 8:"bubble",
-          11:"octopus", 12:"pillow", 15:"snore", 16:"moon", 19:"muffel", 20:"kittens"}
+          11:"octopus", 12:"pillow", 15:"snore", 16:"moon", 19:"muffel", 20:"kittens", 23:"yarn"}
 
 def inspect_scene(route):
     # Expose existing controls only in this test page. Leave playback and physics intact.
@@ -27,7 +27,7 @@ def inspect_scene(route):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),
         args=["--enable-unsafe-swiftshader", "--mute-audio"])
-    page = browser.new_page(viewport={"width":1152,"height":720},service_workers="block")
+    page = browser.new_page(viewport={"width":1152,"height":720},reduced_motion="reduce",service_workers="block")
     errors = []
     page.on("pageerror",lambda error: errors.append(str(error)))
     page.route("**/scene.js", inspect_scene)

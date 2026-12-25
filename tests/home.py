@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),
                                  args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
-    page = browser.new_page(viewport=dict(width=1152, height=720), has_touch=True, service_workers="block")
+    page = browser.new_page(viewport=dict(width=1152, height=720), has_touch=True, reduced_motion="reduce", service_workers="block")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(os.getenv("SKIPPY_URL", "http://localhost:8123/"))

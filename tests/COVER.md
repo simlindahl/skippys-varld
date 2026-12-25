@@ -2,6 +2,12 @@
 
 ![Startmenyn i 1152 × 720](cover.jpg)
 
+## Stugan och Skippy
+
+[Stugan](../src/wwwroot/cottage.js) bygger fönster, landskap, väggar, prydnader och fåtölj som geometri. [Skippy](../src/wwwroot/host.js) har ett eget lager med 21 leder. Rörelserna styrs i figurens lokala koordinater. Öronen följer huvudets rörelse med fördröjning. När hon vinkar och kramar hjärtat skickar figuren belastning och lutning till dynan varje bildruta. Dynan behöver alltså ingen egen kopia av koreografin.
+
+En renderad stillbild av stugan används under laddning, vid minskad rörelse och som reserv om 3D saknas. Kör tools/build-three.sh om Three.js-exporterna behöver ändras.
+
 ## Två renderare, en uppsättning knappar
 
 [cover.js](../src/wwwroot/cover.js) laddar Three.js när omslaget visas. [Fjärilen och blommorna](../src/wwwroot/title3d.js) modelleras i perspektiv med vikta vingar och en återanvänd tygstruktur. [Spelknappen](../src/wwwroot/playToken.js) ritas i samma WebGL-kontext med en ortografisk kamera. HTML-knappen bestämmer placering, storlek, fokus och inmatning. Det gör att pekytan är stabil när knappen rör sig.

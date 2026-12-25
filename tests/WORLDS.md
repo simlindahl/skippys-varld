@@ -13,6 +13,14 @@ Från vänster till höger, rad för rad.
 
 [sweet.js](../src/wwwroot/sweet.js) och [dream.js](../src/wwwroot/dream.js) bygger upprepade detaljer i små texturer och återanvänder dem. Bäckens mask och banans fysik är gemensamma. Hopp, svampstuds och ankturer kräver fortfarande spelarens knapptryck.
 
+## Värld 6 · Kattens dockskåp
+
+![Tre banstarter och Fröken Trassel](dollhouse.jpg)
+
+Välj bana och gå ett steg vänster från Fnisskogen. Kuddkojan är öppen från början. Rädda kattungarna i Kuddkojan, Garnhissen och Leksaksloftet. Hos Fröken Trassel ska Skippy hoppa på tre rörliga garnnystan.
+
+Sparfilens catOpen anger den högsta öppna banan i dockskåpet (20–23). En tidig utflykt dit lämnar övriga upplåsningar i fred. Hemmet behåller det bästa antalet räddade kattungar, även från den tidigare bonusbanan.
+
 ## Skippys hem
 
 ![Skippys hem med räddade vänner och nattning](room.jpg)
@@ -27,10 +35,17 @@ Starta den publicerade Blazor-appen lokalt enligt [bygginstruktionerna](../READM
 python tests/journey.py keyboard --replay
 python tests/journey.py touch --replay
 python tests/journey.py pad --replay
+python tests/dollhouse.py
 python tests/home.py
 python tests/audio.py
 SHOTS=/tmp/skippy-worlds python tests/worlds.py
 ```
+
+## Resultat med sex världar
+
+144 av 144 genomspelningar klarade i Chromium. Varje styrsätt testades på 24 banor och 24 omspel, inklusive sammanlagt 36 bossmöten. Alla tolv musikspår klarade ljudtestet. Styrningen simulerades med stegvis uppdatering av spelvärlden. Bildproven kördes separat.
+
+## Tidigare mätning med dockskåpet som bonusbana
 
 - **123 av 123 banprov** i Chromium. Per styrsätt klarades dockskåpet, 20 kampanjbanor och 20 förlängda omspel. Samtliga 30 bossmöten slutade med tre träffar. Tre kattungar och kampanjens upplåsningar fanns kvar efter omladdning.
 - Genomspelningarna använder WASM och syntetisk inmatning vid 30 styrda steg per sekund. Menyval görs via DOM. Presentationen till GPU är avstängd i detta test. Bildtestet kör separat med PixiJS och WebGL. Alla 21 starter granskades i 1152 × 720, inklusive återgång från dockskåpet till skogen.
