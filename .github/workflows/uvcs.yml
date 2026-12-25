@@ -32,9 +32,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y plasticscm-client-core
           cm version
-          cm help account login
-          cm help workspace create
-          cm help checkin
       - name: Mirror to dedicated UVCS repository
         env:
           ORG: ${{ vars.UVCS_ORG }}
@@ -46,7 +43,7 @@ jobs:
             echo "::error::Source staged only. Configure UVCS_ORG, UVCS_USER and UNITY_BUILD_PWD for the dedicated mirror."
             exit 1
           fi
-          printf '%s\n' "$PASSWORD" | cm account login "$ORG@cloud" --provider=unityid --user="$LOGIN" --passwordfromstdin
+          printf '%s\n' "$PASSWORD" | cm account login "$ORG@cloud" --provider=email --user="$LOGIN" --passwordfromstdin
           unset PASSWORD LOGIN
           echo "Unity login completed"
           dest="$RUNNER_TEMP/mirror"
