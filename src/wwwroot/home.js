@@ -1,3 +1,4 @@
+import {companion} from './companion.js';
 import {patch} from './icons.js';
 // The room is rebuilt from the existing save. No timers, streaks or currency.
 // Nested SVG viewports need explicit dimensions inside the illustration.
@@ -68,6 +69,7 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
   b.setAttribute('aria-pressed',save.style===w+1);
  }
  const area=message.querySelector('#options');
+ const respond=companion(room,'home');
  area.append(note);
  function care(id,label,reply){
   const b=button(patch(id)+'<span>'+label+'</span>',()=>{
@@ -75,6 +77,7 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
    room.className='';
    void room.offsetWidth;
    room.className=wake?'':id;
+   respond(wake?'wake':id);
    note.textContent=wake?'God morgon, Skippy!':reply;
    area.querySelector('.sleep').setAttribute('aria-pressed',room.className==='sleep');
   });
