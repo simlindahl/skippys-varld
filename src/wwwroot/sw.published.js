@@ -1,7 +1,8 @@
+importScripts('./service-worker-assets.js');
 const root=new URL(self.registration.scope).pathname;
 const prefix='pixi:'+root+':';
-const CACHE=prefix+'__REV__';
-const files=__FILES__.map(file=>root+file);
+const CACHE=prefix+self.assetsManifest.version;
+const files=self.assetsManifest.assets.map(a=>a.url).filter(p=>p!=='sw.js'&&!p.endsWith('.pdb')).map(p=>root+p);
 const paths=new Set(files);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -21,7 +22,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('message',e=>{if(e.data==='activate')e.waitUntil(self.skipWaiting())});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- await Promise.all((await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==CACHE).map(k=>caches.delete(k)));
+ await Promise.all((await caches.keys()).filter(k=>(k.startsWith(prefix)&&k!==CACHE)||k.startsWith('fniss-')||k.startsWith('original-fniss-')).map(k=>caches.delete(k)));
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',event=>{
