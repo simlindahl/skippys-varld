@@ -1,0 +1,80 @@
+name: Fnisskogen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fniss-web
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Tests
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.40f1
+          targetPlatform: WebGL
+          buildMethod: ForestBuild.Build
+          versioning: None
+      - run: |
+          test -s Web/index.html
+          test -s Web/manifest.webmanifest
+          test -s Web/Build/*.wasm
+          test -s Web/Build/*.data
+          node --check Web/sw.js
+          find Web -type d -name '*DoNotShip*' -prune -exec rm -rf {} +
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fnisskogen-Web
+          path: Web/
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fnisskogen-Web
+          path: Web
+      - name: Publish to Netlify
+        env:
+          TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          set -eu
+          : "${TOKEN:?Missing NETLIFY_AUTH_TOKEN}" "${SITE:?Missing NETLIFY_SITE_ID}"
+          [[ "$SITE" =~ ^[a-zA-Z0-9-]+$ ]]
+          (cd Web && zip -qr ../site.zip .)
+          api="https://api.netlify.com/api/v1"
+          auth="Authorization: Bearer $TOKEN"
+          id=$(curl -fsS -H "$auth" -H 'Content-Type: application/zip' --data-binary @site.zip "$api/sites/$SITE/deploys" | jq -er .id)
+          for i in {1..60}; do
+            info=$(curl -fsS -H "$auth" "$api/deploys/$id")
+            case $(jq -r .state <<<"$info") in
+              ready) url=$(jq -er .ssl_url <<<"$info")
+                     curl -fsS "$url/sw.js" -o sw.js
+                     cmp sw.js Web/sw.js
+                     echo "[Spela Fnisskogen]($url)" >> "$GITHUB_STEP_SUMMARY"
+                     exit 0 ;;
+              error) exit 1 ;;
+            esac
+            sleep 5
+          done
+          exit 1
