@@ -929,22 +929,38 @@ export async function start(root, game) {
     button('Rörelsefysik',()=>{change('play');showLab(true)});
     button('Huvudmeny',()=>change('title'));
    }else if(next==='title'){
-    title.textContent='Skippy';strap.textContent='DET STORA KRAMÄVENTYRET';
+    // One hand-drawn centreline for the plush letters, piping and embroidery.
+    title.innerHTML=`<svg role="img" aria-label="Skippy" viewBox="0 0 405 154" fill="none" stroke-linecap="round" stroke-linejoin="round">
+     <defs><path id="letters" d="M75 36C57 12 9 43 33 63C44 73 79 60 76 85C74 103 41 114 23 99
+      M106 24L108 96M145 48L109 75L148 96M176 47L177 92
+      M207 44L209 128M209 63C221 24 263 46 248 78Q235 102 209 83
+      M279 48L277 131M280 68C294 30 334 53 317 84Q304 105 279 88
+      M346 53Q335 112 379 89M385 58Q380 156 339 126"/></defs>
+     <use href="#letters" stroke="#674020" stroke-width="39" y="5"/>
+     <use href="#letters" stroke="#fff1c8" stroke-width="37"/>
+     <use href="#letters" stroke="#38561f" stroke-width="25" y="3"/>
+     <use href="#letters" stroke="#739436" stroke-width="24"/>
+     <use href="#letters" stroke="#bcd875" stroke-width="2.2" stroke-dasharray="4 6"/>
+     <path class="love" stroke="#fff1c8" stroke-width="5" fill="#ed4968" d="M176 35C134 12 165 -4 176 12C193 -6 215 18 176 35Z"/>
+    </svg>`;
+    strap.textContent='Det stora kramäventyret';
     primary.textContent=save.open?'Fortsätt ▶':'Spela ▶';
     primary.onclick=()=>play(save.at);
-    const bonus=button('<img alt="" src="kitten.webp"> Kattens dockskåp',()=>play(dollhouse));
+    const bonus=button('<img alt="" src="kitten.webp"><span>Kattens dockskåp</span>',()=>play(dollhouse));
     bonus.className='dollChoice';
     shortcuts();
     if(adult)button('Hattar',()=>change('closet'));
    }else if(next==='map'){
+    message.style.backgroundImage=page?'url("'+src('world'+page)+'")':
+      'url("'+src('hills')+'"),url("'+src('f-sky')+'")';
     title.textContent=worlds[page][0];strap.textContent='VÄRLD '+(page+1)+' / 5';
-    button('‹',()=>{page--;change('map')},page===0);
+    button('‹',()=>{page--;change('map')},page===0).setAttribute('aria-label','Föregående värld');
     for(let i=0;i<4;i++){
      const n=page*4+i;
-     const b=button((i===3?'<img alt="Vän" src="'+src('pal'+page)+'">':i+1)+(save.done[n]?' ✓':n>save.open?' ·':''),
-       ()=>play(n),n>save.open);b.title=design(n).name;if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
+     const b=button((i===3?'<img alt="Vän" src="'+src('pal'+page)+'">':i+1)+(save.done[n]?' ✓':''),
+       ()=>play(n),n>save.open);b.title=design(n).name;b.setAttribute('aria-label',b.title);if(i<3&&save.done[n])b.dataset.stars='★'.repeat(save.stars[n]||0);
     }
-    button('›',()=>{page++;change('map')},page===4);
+    button('›',()=>{page++;change('map')},page===4).setAttribute('aria-label','Nästa värld');
     primary.textContent='Tillbaka';primary.onclick=back;
    }else if(next==='closet'){
     title.textContent='Hattlådan';
