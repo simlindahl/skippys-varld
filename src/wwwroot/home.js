@@ -69,7 +69,7 @@ export function furnish(message,button,save,persist,worlds,back,closet) {
   b.setAttribute('aria-pressed',save.style===w+1);
  }
  const area=message.querySelector('#options');
- const respond=companion(room,'home');
+ const respond=companion(room,'home',save);
  area.append(note);
  function care(id,label,reply){
   const b=button(patch(id)+'<span>'+label+'</span>',()=>{

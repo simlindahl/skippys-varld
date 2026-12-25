@@ -7,7 +7,7 @@ const poses={
   head:'M598 145Q627 49 690 62Q777 69 777 166Q775 260 667 223Q581 196 598 145',
   ears:[[698,68,'M663 83Q705 -6 765 1Q853 1 852 63Q851 105 776 92L724 86Z'],
         [757,109,'M726 94Q865 77 875 209Q874 282 829 280Q795 281 782 208L756 141Z']],
-  eyes:[[642,117,18,23],[715,145,27,28]],fur:[667,86],mouth:[657,178,27,21],
+  eyes:[[642,117,18,23],[715,145,29,30]],fur:[686,103],mouth:[657,178,27,21],
   paw:[727,242,'M723 222Q750 228 740 255Q708 281 668 281Q638 278 644 253Q669 220 723 222']
  },
  home:{
@@ -62,7 +62,10 @@ function render(canvas,img,chair,p){
    c.moveTo(x-w*.7,y-3);c.quadraticCurveTo(x,y+6,x+w*.7,y-3);c.stroke();c.restore();
   }
  }
- return (t,action,a)=>{
+ return (t,action,a,touch,age)=>{
+  const laugh=touch==='belly'?pulse(age,0,.12,.76,1.08):0;
+  const bounce=laugh*(.5+.5*Math.sin(19*age-1.6));
+  const happy=touch==='face'?pulse(age,0,.19,.39,.78):0;
   const sleep=action==='sleep'?ease(a/1.15):action==='wake'?1-ease(a/.6):0;
   const hug=action==='hug'?pulse(a,.12,.55,1.28,1.98):0;
   const reach=action==='feed'?pulse(a,.12,.59,.79,1.34):0;
@@ -70,16 +73,16 @@ function render(canvas,img,chair,p){
   const prep=action==='feed'||action==='hug'?pulse(a,0,.1,.13,.33):0;
   const wake=action==='wake'?pulse(a,.2,.58,.64,1.04):0;
   const breath=Math.sin(t*1.92-.32)*(1-.55*sleep);
-  const nod=2.7*sleep+3.8*hug+2.8*reach-2*prep-3*wake+1.6*chew;
-  const tilt=.013*Math.sin(t*1.27)+.072*hug+.096*sleep-.05*reach-.033*wake;
-  const close=Math.max(sleep,hug,blink(t%8.7,1.8),blink(t%8.7,5.62),blink(t%8.7,5.97),
+  const nod=3*laugh-(home?10:6)*bounce+4*happy+2.7*sleep+3.8*hug+2.8*reach-2*prep-3*wake+1.6*chew;
+  const tilt=-(home?.085:.037)*happy+.034*laugh*Math.sin(age*12)+.013*Math.sin(t*1.27)+.072*hug+.096*sleep-.05*reach-.033*wake;
+  const close=Math.max(laugh,happy,sleep,hug,blink(t%8.7,1.8),blink(t%8.7,5.62),blink(t%8.7,5.97),
     action==='feed'?pulse(a,.64,.74,.87,1.04):0);
   c.clearRect(x0,y0,canvas.width/2,canvas.height/2);
   if(home){
    c.drawImage(chair,0,0,p.width,p.height);
    c.fillStyle='#4b132a60';c.beginPath();c.ellipse(611,310,78,13,0,0,Math.PI*2);c.fill();
   }
-  joint(...p.heart,0,1+.006*breath+.012*hug,1+.019*breath-.025*hug);
+  joint(...p.heart,0,1+.025*(laugh-bounce)+.006*breath+.012*hug,1-.023*laugh+.037*bounce+.019*breath-.025*hug);
   draw(p.base);
   const [px,py,path]=p.paw;
   joint(px,py,.12*hug+.012*breath);draw(path);c.restore();
@@ -89,20 +92,56 @@ function render(canvas,img,chair,p){
    const u=(t+2.4)%6.3-i*.14;
    const flick=.052*pulse(u,.1,.23,.26,.38)-.18*pulse(u,.24,.46,.54,.79)+.047*pulse(u,.61,.79,.81,1.05);
    const swing=(1-sleep)*(flick+.023*Math.sin(2.2*t-i*.7))+.13*sleep+.04*hug-.075*reach-.12*wake;
-   joint(x,y,!home&&i===0?.046-.46*swing:swing);draw(d);c.restore();
+   const delay=touch==='ear'+i?0:.115;
+   const beat=age-delay;
+   const wag=touch.startsWith('ear')?(.28-.18*sleep)*pulse(beat,0,.12,.36,.95)*Math.sin(beat*16):0;
+   const follow=wag-.085*bounce+.09*happy;
+   // Both title ears sit against the image edge. Swing inward to keep the tips visible.
+   const angle=home?swing+follow:Math.abs(follow)*.73+(i===0?.046-.46*swing:Math.max(0,swing));
+   joint(x,y,angle);draw(d);c.restore();
   });
   draw(p.head);face(close,Math.max(hug,sleep,chew));
   c.restore();c.restore();c.restore();
  };
 }
 
-export function companion(host,kind){
+export function companion(host,kind,save){
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canvas=document.createElement('canvas');
  canvas.setAttribute('aria-hidden','true');canvas.className='companion';
  const home=kind==='home';
- let act='',began=0;
- const react=name=>{act=name;began=performance.now()};
+ let act='',began=0,touch='',tapped=-Infinity;
+ const giggle=new Audio('giggle.mp3');
+ giggle.volume=.82;
+ function resetTouch(){
+  touch='';tapped=-Infinity;
+  giggle.pause();
+ }
+ const react=name=>{resetTouch();act=name;began=performance.now()};
+ // Use the full illustration bounds, including the cropped edges of the room.
+ const pose=poses[kind];
+ const paths=pose.ears.map(e=>new Path2D(e[2]));
+ const hit=document.createElement('canvas').getContext('2d');
+ hit.lineWidth=home?30:48;
+ function poke(e){
+  if(!host.isConnected||e.target.closest('button,a,input,[role=button],.passage'))return;
+  const r=host.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const x=(e.clientX-r.left)*pose.width/r.width,y=(e.clientY-r.top)*pose.height/r.height;
+  const inside=(cx,cy,w,h)=>((x-cx)/w)**2+((y-cy)/h)**2<=1;
+  const face=home?inside(650,151,66,62):inside(682,149,93,89);
+  const ear=paths.findIndex(d=>hit.isPointInPath(d,x,y)||hit.isPointInStroke(d,x,y));
+  const belly=home?inside(603,257,88,65):inside(663,335,132,112);
+  const zone=face?'face':ear>=0?'ear'+ear:belly?'belly':'';
+  const now=performance.now();
+  if(!zone||now-tapped<(zone===touch?450:120))return;
+  touch=act==='sleep'?'ear1':zone;
+  tapped=now;
+  if(touch==='belly'&&save?.sound&&giggle.paused){
+   giggle.currentTime=0;
+   giggle.play().catch(()=>{});
+  }
+ }
  async function source(url){const img=new Image();img.src=url;await img.decode();return img}
  Promise.all([source(home?'nest.webp':'start-brand.webp'),home?source('chair.webp'):null]).then(([img,chair])=>{
   if(!host.isConnected)return;
@@ -113,7 +152,7 @@ export function companion(host,kind){
    if(!canvas.isConnected)return;
    if(motion.matches)return;
    if(ms-last>=32){
-    paint((ms-start)/1000,act,(ms-began)/1000);last=ms;
+    paint((ms-start)/1000,act,(ms-began)/1000,touch,(ms-tapped)/1000);last=ms;
    }
    pending=requestAnimationFrame(frame);
   }
@@ -121,8 +160,11 @@ export function companion(host,kind){
   const observer=new MutationObserver(()=>{
    if(canvas.isConnected)return;
    motion.removeEventListener('change',resume);
+   document.removeEventListener('click',poke,true);
+   resetTouch();
    observer.disconnect();
   });
+  document.addEventListener('click',poke,true);
   observer.observe(document.body,{childList:true,subtree:true});
   function resume(){
    cancelAnimationFrame(pending);
