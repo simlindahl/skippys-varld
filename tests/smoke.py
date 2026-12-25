@@ -11,7 +11,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     Path(tmp, "skippys-varld").symlink_to(Path("publish/wwwroot").resolve(), target_is_directory=True)
     http = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=tmp))
     Thread(target=http.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{http.server_port}/skippys-varld/"
+    url = os.getenv("GAME_URL", "").rstrip("/") + "/" if os.getenv("GAME_URL") else f"http://127.0.0.1:{http.server_port}/skippys-varld/"
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 1152, "height": 720})
     errors = []
