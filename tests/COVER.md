@@ -1,12 +1,19 @@
 # Omslaget och Skippys kroppsspråk
 
-![Startmenyn i 1152 × 720](cover.jpg)
+![Välj bana öppnar sex öar på en gemensam karta. En ö öppnar en egen karta med fyra stora knappar. Tillbaka går en nivå upp. Skippy står vid den senast valda banan.
 
-## Från omslag till karta
+![Världskarta](map.jpg)
 
-Startmenyn använder åter den illustrerade bilden home.webp. Välj bana öppnar en sammanhängande tygkarta. Ordningen går åt höger på översta raden och tillbaka åt vänster på den nedre. Rosa markerar den sparade banan. Varje stopp är en egen HTML-knapp med banans namn. Styrkorset navigerar efter knapparnas verkliga positioner.
+[atlas.js](../src/wwwroot/atlas.js) placerar riktiga HTML-knappar och resultat ovanpå sju bilder utan inbakad text. [thread.js](../src/wwwroot/thread.js) syr ihop spelbara stopp i samma koordinatsystem (1600 × 900). När en ny bana öppnas sys vägen dit. Efter en boss visas istället vägen till nästa ö. Nästa startar den upplåsta banan direkt. Vid minskad rörelse visas garnet direkt.
 
-![Kartan med alla sex världar](map.jpg)
+![Bankartorna med exempel på sparade resultat](trails.jpg)
+
+## Sparade resultat
+
+- save.at anger nästa eller senast valda bana. save.done markerar en seger. De ursprungliga banornas ID:n ändras aldrig.
+- save.furthest sparar den högsta passerade procenten. Sista procenten kräver en seger. På bossbanorna ger vägen till arenan två tredjedelar och träffarna resten.
+- save.hearts och save.hits sparar personbästa i hjärtan respektive bossträffar. De uppdateras även på oavslutade försök. En ny spelomgång börjar vid banans start.
+- Tidigare avklarade banor får en hel ring. Gamla sparfiler saknar uppgifter om avstånd i avbrutna försök.
 
 ## Rörelse
 
