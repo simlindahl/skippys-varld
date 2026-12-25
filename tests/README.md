@@ -23,3 +23,13 @@ Testet stegar spelets tick i 50 ms åt gången. Det ger jämförbara bilder vid 
 ![Samma hopp i 20∶9](wide.jpg)
 
 ![Bäcken med svamp och anka](brook.jpg)
+
+## Skippys personlighet
+
+![Vila, nyfiken blick, vinkning och sömn i samma utsnitt](personality.jpg)
+
+Från vänster visas 0,6, 3, 6 och 15 sekunder i första gläntan. Vänta utan att röra kontrollerna. Huvudet ska höjas, tassen vinka och ögonen till sist slutas. Öron, bröst och svans ska fortsätta röra sig.
+
+![Hopp från sömn i bredbild](wake.jpg)
+
+Kontroll i Chromium med 1152 × 720 och 1280 × 576. Efter 15 sekunders vila startade mellanslag avstampet på första simulerade steget (1/60 s). Efter nästa vila gav högerpil positiv hastighet på första steget. I båda fallen nollställdes vilotiden direkt. Testet avser spelmotorn och mäter inte fördröjning på en fysisk enhet.
