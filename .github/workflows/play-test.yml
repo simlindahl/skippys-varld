@@ -1,0 +1,51 @@
+name: Play test
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Fnisskogen]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/play-test.yml']
+permissions: {}
+jobs:
+  chrome:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: pip install playwright==1.56.0
+      - name: Play online and offline
+        run: |
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(channel='chrome', args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              ctx = browser.new_context(viewport={'width':1100, 'height':650}, has_touch=True)
+              page = ctx.new_page()
+              page.on('pageerror', lambda e: print(str(e)[:200]))
+              page.on('console', lambda m: print(m.text[:200]) if m.type=='error' else None)
+              page.goto('https://simlindahl.github.io/skippys-varld/',wait_until='domcontentloaded')
+              for offline in [False, True]:
+                  print('Offline:',offline)
+                  if offline:
+                      ctx.set_offline(True)
+                      page.reload(wait_until='domcontentloaded')
+                  page.wait_for_selector('#start:enabled', timeout=90000)
+                  page.tap('#start')
+                  page.tap('#jump')
+                  page.keyboard.down('ArrowRight')
+                  page.wait_for_function("/[1-9]\\d* FPS/.test(document.querySelector('#meter').textContent)", timeout=25000)
+                  page.wait_for_timeout(3000)
+                  page.keyboard.up('ArrowRight')
+                  print(page.locator('body').inner_text())
+                  page.screenshot(path='game-'+str(offline)+'.png')
+                  page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gameplay
+          path: game-*.png
+          retention-days: 3
