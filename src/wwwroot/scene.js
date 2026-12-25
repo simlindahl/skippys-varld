@@ -1037,7 +1037,7 @@ export async function start(root, game) {
    }else if(next==='title'){
     title.textContent='Skippys värld';
     strap.textContent='';
-    welcome(area);
+    welcome(area,save);
     primary.textContent=save.open||save.at?'Fortsätt ▶':'Spela ▶';
     primary.onclick=()=>{enterStory();play(save.at)};
     button('Skippys hem',()=>change('home')).className='toHome';
