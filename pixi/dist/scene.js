@@ -413,7 +413,7 @@ export async function start(root, game) {
    Arkad:[1850,2250,2130,560,218,360,29]
   };
   const sliders=[['Acceleration',850,2050,10],['Bromskraft',1050,2500,10],['Fallgravitation',1550,2250,10],['Luftmotstånd',240,650,5],['Svävfart',130,260,5],['Fjäderstyvhet',130,420,5],['Dämpning',14,36,1]];
-  let params=presets.Studsig.slice(),heldJump=false,spin=0,camX=0,lastV=0,lastYSpeed=0;
+  let params=presets.Studsig.slice(),heldJump=false,spin=0,lookAhead=0,camX=0,lastV=0,lastYSpeed=0;
   try{
    const values=JSON.parse(localStorage.getItem('skippy.motion1'));
    if(Array.isArray(values)&&values.length===7&&values.every((v,i)=>Number.isFinite(v)&&v>=sliders[i][1]&&v<=sliders[i][2]))params=values;
@@ -935,14 +935,16 @@ export async function start(root, game) {
     if(celebration){dir=0;queued=false}
     let [x,y,face,mask,win,vx,vy,prep,land,air,ride,timer,origin,glide,action,...heights]=game.invokeMethod('Step',dt,dir,queued,reset,heldJump&&!celebration);
     plan.obstacles.forEach((p,i)=>{p[1]=heights[i]});
-    if(reset){drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=camX=0;lastV=lastYSpeed=spin=0}
+    if(reset){drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
     lift+=(Math.max(0,y-205)-lift)*(1-Math.exp(-11*dt));
     floor=baseline+lift;
     if(wasFlying&&!air)impact=clamp(-lastYSpeed/760);
     motion(dt,vx,vy,face,air,glide);
     queued=reset=false;now+=dt;
-    const ideal=x-W*(plan.boss?.45:.37)+vx*.14;
+    // Filter only the camera lead. Input and collision timing stay unchanged.
+    lookAhead+=(vx*.14-lookAhead)*(1-Math.exp(-8*dt));
+    const ideal=x-W*(plan.boss?.45:.37)+(plan.world===0?lookAhead:vx*.14);
     const delta=ideal-camX;
     camX+=Math.sign(delta)*Math.max(0,Math.abs(delta)-24)*(1-Math.exp(-7*dt));
     camX=Math.max(0,x-W*.75,Math.min(x-W*.19,camX));
