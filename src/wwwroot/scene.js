@@ -1,3 +1,4 @@
+import {cover} from './cover.js';
 import {sweet} from './sweet.js';
 import {dream} from './dream.js';
 import {furnish} from './home.js';
@@ -553,6 +554,7 @@ export async function start(root, game) {
      target.position.set(x-cam+face*62,floor-310+8*Math.sin(now*6));
      target.width=target.height=84+32*hug+8*Math.sin(age*10);
     }
+    target.y-=(save.hat>=0?62:31)*smooth(danceTime/.19);
     celebration-=dt;if(celebration<=0){celebration=0;completed()}
    }
    if(save.style){
@@ -708,6 +710,15 @@ export async function start(root, game) {
    quiet=pawAngle=nap=peek=hello=headX=headY=nod=0;
    blink=-1;nextBlink=1.65+Math.random()*1.5;
   }
+  // Tiny "oh!" on a pick-up, then an answering swish in the ear tips.
+  // Time these poses from play time only, never from input or wall time.
+  let delight=0,prizeAge=1,danceTime=0;
+  function playfulness(dt,idle,land){
+   prizeAge+=dt;
+   delight=reduce.matches?0:Math.sin(Math.PI*clamp(prizeAge/.31))**2;
+   // Wait for the paws to settle before the victory curtsy and bounce.
+   danceTime=celebration&&idle&&!land&&!reduce.matches?danceTime+dt:0;
+  }
   function breathe(dt,active){
    quiet=active?0:quiet+dt;
    const beat=(start,end,ramp)=>smooth((quiet-start)/ramp)*smooth((end-quiet)/ramp);
@@ -729,10 +740,20 @@ export async function start(root, game) {
    nod=.175*nap-.115*peek-.055*hello;
    headX=nap*6+5*peek;
    headY=nap*(31+5*Math.sin(quiet*2))-5*peek-4*hello;
+   if(danceTime){
+    const t=danceTime;
+    const bow=smooth(t/.12)*smooth((.25-t)/.13);
+    const snuggle=smooth((t-.52)/.2);
+    nod+=.15*bow-.11*smooth((t-.14)/.1)*smooth((.48-t)/.17)+.13*snuggle;
+    headX+=12*snuggle;headY+=12*bow+8*snuggle;
+    const shut=smooth((t-.55)/.12)*smooth((1.14-t)/.16);
+    if(shut>0)resting.texture=lids[Math.round(shut*3)];
+   }
    const ripple=t=>t<0||t>.94?0:Math.sin(t*10)*Math.sin(t*Math.PI/.94)**2;
    const cycle=quiet%6.7;
    const wave=ripple(cycle-.58)+.65*ripple(cycle-4.1);
    const lag=ripple(cycle-.72)+.65*ripple(cycle-4.24);
+   const victoryWave=ripple(danceTime-.04), victoryLag=ripple(danceTime-.18);
    for(let i=0;i<base.length;i+=2){
     const x=base[i]/unit,y=base[i+1]/unit;
     const weight=smooth((435-y)/210);
@@ -750,7 +771,7 @@ export async function start(root, game) {
     if(x<245&&y<325){
      const reach=smooth((261-x)/185)*smooth((y-60)/209)*smooth((325-y)/34);
      const near=smooth((x+y-290)/50);
-     const twitch=ears*.62+(wave*(1-near)+lag*near)*24*(1-nap);
+     const twitch=ears*.62+34*(victoryWave*(1-near)+victoryLag*near)+(wave*(1-near)+lag*near)*24*(1-nap);
      dx+=reach*(twitch+5*Math.sin(phase));
      dy+=reach*(twitch*.53+5*Math.sin(phase-.45));
     }
@@ -762,10 +783,14 @@ export async function start(root, game) {
   function gesture(face,dt){
    paw.visible=resting.visible;
    if(paw.visible){
-    pawAngle=quiet===0?pawAngle*Math.exp(-dt*36):hello*(1.22+.35*Math.sin(11*(quiet-5.2)));
+    if(danceTime)pawAngle=1.06*smooth((danceTime-.12)/.28);
+    else if(quiet===0)pawAngle*=Math.exp(-dt*36);
+    else pawAngle=hello*(1.22+.35*Math.sin(11*(quiet-5.2)));
     const k=resting.scale.y*unit;
-    paw.scale.set(face*k*.43,k*.46);
-    paw.position.set(resting.x+face*k*87,resting.y-k*(235+5*Math.sin(quiet*2-.5)));
+    // Keep the shoulder attached when the torso leans or widens.
+    const shoulder=k*(235+5*Math.sin(quiet*2-.5));
+    paw.scale.set(face*k*.43,k*(.46+.085*smooth((danceTime-.31)/.22)));
+    paw.position.set(resting.x+resting.scale.x*unit*87-shoulder*Math.sin(resting.skew.x),resting.y-shoulder*Math.cos(resting.skew.x));
     paw.rotation=-face*(.32+pawAngle);
    }
    if(resting.visible&&quiet>0&&nap>.5){
@@ -920,6 +945,7 @@ export async function start(root, game) {
 
   function clear(){keys.clear();fingers.clear();queued=false;root.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
   const portrait=matchMedia('(orientation: portrait)');
+  const book=cover(message,reduce,portrait);
   function rotation(){clear();root.inert=portrait.matches;last=0;if(!portrait.matches)size()}
   on(portrait,'change',rotation);rotation();
   const pauseButton=$('#pause');
@@ -948,6 +974,7 @@ export async function start(root, game) {
    if(next===mode&&!returning&&next!=='map')index=menuIndex;
    cancelHold();connectionPause=false;
    clear();if(next!=='play')lab.hidden=true;mode=next;if(next==='play')unlock();else soundtrack();message.hidden=next==='play';
+   book.show(next==='title');
    $('#pad').style.visibility=$('#hud').style.visibility=message.hidden?'visible':'hidden';
    if(message.hidden){document.activeElement?.blur();return}
    const area=$('#options'),primary=$('#resume'),strap=$('#strap'),title=$('h1');
@@ -1266,6 +1293,7 @@ export async function start(root, game) {
    if((hold&&hold.id!=='pad')||portrait.matches){last=0;raf=requestAnimationFrame(tick);return}
    const dt=last?timeScale*Math.min(.066,(ms-last)/1000):0;last=ms;
    let dir=controls();
+   if(mode==='title')book.frame(ms);
    if(hold){last=0;raf=requestAnimationFrame(tick);return}
    if(mode==='play'){
     levelTime+=dt;
@@ -1278,7 +1306,7 @@ export async function start(root, game) {
      if(chapter===1&&x>=2030){chapter=2;caption('Plaskebäcken')}
     }
     const restarting=reset;
-    if(reset){wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
+    if(reset){prizeAge=1;turn=danceTime=0;oldFace=face;wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
     lift+=(Math.max(0,y-205)-lift)*(1-Math.exp(-11*dt));
     floor=baseline+lift;
@@ -1323,6 +1351,7 @@ export async function start(root, game) {
      const hit=star?Math.abs(x-hx)<105&&Math.abs(y+120-hy)<(plan.bonus?134:104):mask&(1<<i);
      if(h.hit===null&&hit){
        h.hit=now;if(star)starMask|=1<<j;else tally++;
+       prizeAge=0;
        pickup(star);burst(hx,hy);hud();
      }
      const a=h.hit===null?0:Math.min(1,(now-h.hit)*3);
@@ -1386,6 +1415,12 @@ export async function start(root, game) {
     shadow.scale.x*=1-.16*bound;shadow.alpha*=1-.24*bound;
     const idle=!flying&&!stridePose&&!seated;
     runner.visible=stridePose;resting.visible=idle;bunny.visible=seated;flight.visible=inFlight;
+    playfulness(dt,idle,land);
+    const windup=prep>0?smooth(1-prep/.075):0;
+    const flourish=reduce.matches?0:Math.sin(Math.PI*clamp((prizeAge-.06)/.32))**2;
+    ears+=16*windup-24*flourish;
+    tailLift+=12*windup-17*delight;
+    hatLift-=8*flourish;
     if(idle)breathe(dt,!!(dir||prep||wantsRun||celebration));
     else if(quiet||nap||hello||peek)wake();
     if(inFlight){
@@ -1393,22 +1428,32 @@ export async function start(root, game) {
      fly(vy,extension);
      const rise=Math.max(-1,Math.min(1,vy/825));
      flight.position.set(bx,floor-y-26*(1-extension));
-     flight.rotation=-face*rise*.105*extension;
-     flight.scale.set(face*.56*(1-.055*Math.abs(rise)*extension),.56*(1+.085*Math.abs(rise)*extension));
+     // A longer reach at launch and a rounded, buoyant silhouette at the apex.
+     const reachArc=Math.sin(Math.PI*clamp(flightAge/.53))*extension;
+     flight.rotation=-face*(rise*.126+.042*reachArc+.045*delight)*extension;
+     const stretch=extension*(.105*Math.abs(rise)-.04*reachArc+.057*delight);
+     flight.scale.set(face*.56/(1+stretch*.65),.56*(1+stretch));
     }else{
      const ground=stridePose?runner:idle?resting:bunny;
      const t=.27-land;
-     const anticipation=prep>0?.115*smooth(1-prep/.075):0;
-     const rebound=land>0?(.052+.068*impact)*Math.exp(-17*t)*Math.sin(t*40):0;
+     const anticipation=.145*windup;
+     const rebound=land>0?(.061+.101*impact)*Math.exp(-14*t)*Math.sin(t*37):0;
      const weight=idle?.105*smooth(drive/.46):0;
-     const launch=takeoff?.079*(1-smooth(flightAge/.105)):0;
-     const squash=compress+Math.max(weight,anticipation,rebound)+Math.min(0,rebound)+launch+
+     const launch=takeoff ? .1*(1-smooth(flightAge/.055))-.085*Math.sin(Math.PI*clamp((flightAge-.025)/.12)) : 0;
+     const dance=clamp((danceTime-.15)/.33);
+     const hop=4*dance*(1-dance);
+     const curtsy=.13*smooth(danceTime/.13)*smooth((.2-danceTime)/.07)-.052*hop+
+      .093*smooth((danceTime-.45)/.06)*smooth((.64-danceTime)/.13);
+     const squash=curtsy-.055*delight+compress+Math.max(weight,anticipation,rebound)+Math.min(0,rebound)+launch+
       (seated?(ride===1?.19*smooth((timer-.235)/.125):.09*Math.sin(timer*8)):0);
      if(stridePose)gallop(frame);else if(seated)bunny.anchor.set(.5,.96);
      const contact=stridePose?plant[frame]:0;
-     ground.skew.x=tilt*(takeoff?1-smooth(flightAge/.145):1);
+     ground.skew.x=face*(.042*windup-.03*delight+.052*smooth((danceTime-.48)/.25))+tilt*(takeoff?1-smooth(flightAge/.145):1);
      const floatLift=ride===2?Math.max(0,y)*.72*(1-smooth((timer-1.24)/.58)):0;
-     ground.position.set(bx,floor-y+contact-5*bound+floatLift);
+     const nuzzle=14*smooth((danceTime-.15)/.33);
+     ground.position.set(bx+face*nuzzle,floor-y+contact-8*bound+floatLift-29*hop);
+     shadow.scale.x*=1-.16*hop;
+     shadow.alpha*=1-.26*hop;
      const scale=stridePose?287/512:255/tex.idle.width;
      ground.scale.set(face*scale/(1-squash*.56),scale*(1-squash));
     }
@@ -1437,7 +1482,7 @@ export async function start(root, game) {
    }
    raf=requestAnimationFrame(tick);
   }
-  dispose=()=>{greeting.remove();passage?.remove();signature?.pause();cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
+  dispose=()=>{book.dispose();greeting.remove();passage?.remove();signature?.pause();cancelHold();stopSound();audioCtx?.close();clearTimeout(timerId);lab.remove();cancelAnimationFrame(raf);events.abort();app.destroy(false,{children:true,texture:true,textureSource:true})};
   select(level);change('title');
   loading.hidden=true;loading.style.display='none';tick(0);
  }catch(e){loading.textContent='Kunde inte starta spelet. '+e.message;console.error(e)}

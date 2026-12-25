@@ -392,3 +392,15 @@ main[data-world="dollhouse"] #pad button:not([data-key=jump]) {--felt:linear-gra
 @media(prefers-reduced-motion:reduce) {
  #room .treat {transform:translate(-110px,35px)}
 }
+
+/* WebGL is decorative. The original targets stay in the accessibility tree. */
+#storybook {inset:0;pointer-events:none;visibility:hidden}
+#message.title.illustrated #storybook {visibility:visible}
+#message.title>div {position:relative}
+#message.title.illustrated #resume {background:none;border-color:transparent;box-shadow:none}
+#message.title.illustrated #resume::before,
+#message.title.illustrated #resume::after {display:none}
+#message.title.illustrated #resume:focus-visible,
+main.gamepad #message.title.illustrated #resume:focus {
+  outline:3px solid #fffbd9;outline-offset:5px;box-shadow:0 0 0 5px #613247;
+}
