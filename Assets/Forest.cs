@@ -42,6 +42,8 @@ public class Forest : MonoBehaviour
     static Sprite Load(string name)
     {
         var tex = Resources.Load<Texture2D>(name);
+        // Edge pixels must not sample the opposite side at fractional render scales.
+        tex.wrapMode = TextureWrapMode.Clamp;
         return Cut(tex, 0, 0, tex.width, tex.height);
     }
 
