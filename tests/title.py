@@ -7,8 +7,14 @@ with sync_playwright() as pw:
     page=browser.new_page(has_touch=True)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
-    page.add_init_script("""window.held=-1;navigator.getGamepads=()=>[{connected:true,index:0,
-        axes:[0,0],buttons:Array.from({length:17},(_,i)=>({pressed:i===held}))}]""")
+    # Sample each press exactly once. Two rendered frames can exceed the
+    # repeat delay on a software renderer when several tests run together.
+    page.add_init_script("""window.inputs=[];
+      navigator.getGamepads=()=>{
+        const key=inputs.shift();
+        return [{connected:true,index:0,axes:[0,0],
+          buttons:Array.from({length:17},(_,i)=>({pressed:i===key}))}]
+      }""")
     page.goto(os.getenv('SKIPPY_URL','http://localhost:8123/'))
     page.get_by_text('Redo för offlinespel',exact=False).wait_for(state='attached')
     page.context.set_offline(True)
@@ -38,10 +44,8 @@ with sync_playwright() as pw:
     page.locator('#message.home').wait_for()
     page.keyboard.press('Escape')
     def pad(key):
-        page.evaluate('n=>window.held=n',key)
-        page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
-        page.evaluate('window.held=-1')
-        page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
+        page.evaluate('key=>inputs.push(key,-1)',key)
+        page.wait_for_function('inputs.length===0')
     pad(15)
     page.wait_for_function("document.activeElement.matches('.toMap')")
     pad(0)
