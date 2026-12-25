@@ -294,3 +294,32 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
  #message.title #options button:is(.toMap,.toHome,.dollChoice){height:21vh}
  #message.home #options button:has(img){min-width:0}
 }
+
+#greeting {display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+.passage {
+  position:absolute; inset:0; pointer-events:none; z-index:4;
+  background:center/cover no-repeat;
+  /* Door centre in the 16:9 illustration, corrected for horizontal cropping. */
+  transform-origin:calc(50% - max(13vw,23.11vh)) 50%;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #message.title #greeting {display:block}
+  #greeting .lids {transform-origin:1125px 353px;animation:wink 5.7s 1s infinite both}
+  #greeting .helloPaw {transform-origin:1012px 410px;animation:wave 2.1s 1.15s both}
+  #greeting .speck {animation:mote 6s ease-in-out infinite}
+}
+@keyframes wink {
+  0%,3.6%,100% {transform:scaleY(0)}
+  1.2%,2.4% {transform:scaleY(1)}
+}
+@keyframes wave {
+  0%,100% {transform:rotate(-51deg) scale(.25);opacity:0}
+  13%,88% {opacity:1}
+  23%,55% {transform:rotate(-12deg)}
+  39%,71% {transform:rotate(10deg)}
+}
+@keyframes mote {
+  0%,100% {opacity:0}
+  45% {opacity:.85}
+  100% {transform:translate(30px,-73px)}
+}
