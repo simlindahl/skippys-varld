@@ -66,11 +66,11 @@ body.adult:has(#message.title:not([hidden])) #install{display:flex}
 #rotate{display:none}
 @media (orientation:portrait){
  #app,#install{visibility:hidden;pointer-events:none}
- #rotate{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2.5vmin;text-align:center;padding:5vmin;background:radial-gradient(ellipse at top,#466839,#193825);color:#fff9df}
- #rotate img{width:min(36vmin,192px);border:5px solid #fff9df;border-radius:32%;box-shadow:0 6px 0 #15290f66}
- #rotate svg{width:min(22vmin,110px);color:#ffd86f}
- #rotate strong{font:bold clamp(26px,8vmin,46px) Georgia}
- #rotate span{font-size:clamp(14px,4vmin,21px)}
+ #rotate{position:fixed;inset:0;z-index:9999;display:grid;grid-template:100% / 100%;place-items:center;overflow:hidden;background:#113919 url(rotate.webp) 46% center/500% 100% no-repeat}
+ #rotate img{width:100%;height:auto;grid-area:1/1}
+ @media (max-aspect-ratio:962/1635){
+  #rotate img{mask-image:linear-gradient(transparent,#000 6% 94%,transparent)}
+ }
 }
 #motion{position:absolute;top:3%;right:2%;background:#fffaeafa;border:2px solid #fff;box-shadow:0 6px 24px #17281550;color:#254631;border-radius:20px;padding:12px 16px;width:min(315px,41vw);font:600 14px system-ui;max-height:92%;overflow:auto;touch-action:pan-y}
 #motion header,#motion nav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
