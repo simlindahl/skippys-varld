@@ -30,6 +30,8 @@ public class Forest : MonoBehaviour
     Sprite resting;
     SpriteRenderer bunny, eyes, shadow, sky, mushroom, duck, water, flag;
     Transform farHills, nearHills;
+    readonly SpriteRenderer[] skyExtensions = new SpriteRenderer[4];
+    float framedAspect;
     float clock, phase, lean, celebration, cameraX, cameraY, pan, lift, look, duckX;
     int previous, mask, lastStatus = -1, nextSpark;
     bool airborne;
@@ -40,6 +42,8 @@ public class Forest : MonoBehaviour
     static Sprite Load(string name)
     {
         var tex = Resources.Load<Texture2D>(name);
+        // Edge pixels must not sample the opposite side at fractional render scales.
+        tex.wrapMode = TextureWrapMode.Clamp;
         return Cut(tex, 0, 0, tex.width, tex.height);
     }
 
@@ -126,6 +130,13 @@ public class Forest : MonoBehaviour
     void BuildMeadow(Sprite brush)
     {
         sky = Place(Load("sky"),0,800,-230,1600,900);
+        // Repeat only the clear left side. The sun appears once, at its native aspect.
+        var blue = Cut(sky.sprite.texture,0,0,800,900);
+        for (int i = 0; i < skyExtensions.Length; ++i)
+        {
+            skyExtensions[i] = Place(blue,0,0,0,800,900);
+            skyExtensions[i].flipX = i % 2 == 0;
+        }
         var hills = Load("hills");
         farHills = Ridge(hills,1,3850,3,new Color(.72f,.96f,1,.49f));
         nearHills = Ridge(hills,2,3050,-72,Color.white);
@@ -133,10 +144,11 @@ public class Forest : MonoBehaviour
             pollen[i] = Place(brush,3,0,0,1,1);
 
         var grass = Load("grass");
-        for (int i = -1; i < 3; i++)
+        float tile = 285 * grass.rect.width / grass.rect.height;
+        for (int i = -2; i < 3; i++)
         {
-            float left = i < 0 ? 2350-2600 : 2650+i*2600;
-            Place(grass,5,left+1300,-235,2601,285).flipX = i == 1;
+            float left = (i < 0 ? 2350 : 2650) + i*tile;
+            Place(grass,5,left+tile/2,-235,tile+1,285).flipX = i == 1 || i == -2;
         }
         var flagTexture = Resources.Load<Texture2D>("flag");
         var daisy = Cut(flagTexture,14,12,166,81);
@@ -149,7 +161,7 @@ public class Forest : MonoBehaviour
             bloom.flipX = (i&1) == 1;
             if (i%3 == 0) Place(daisy,4,x+.65f*size,9,.61f*size,.30f*size);
         }
-        water = Place(Load("water"),4,2500,-249,340,251);
+        water = Place(Load("water"),4,2500,-249,840,252);
         duck = Place(Load("duck"),7,2500,-45,122,107);
         mushroom = Place(Load("mushroom"),7,2250,-7,171,119);
         var log = Load("log");
@@ -172,6 +184,9 @@ public class Forest : MonoBehaviour
 #endif
         if ((input&16) != 0)
         {
+            // The browser toolbar can change the viewport even while the game is still.
+            if (!Mathf.Approximately(view.aspect,framedAspect))
+                Follow((float)state[0],(float)state[1],(float)state[5],0,true);
             if (music.isPlaying) music.Pause();
             previous = input;
             return;
@@ -230,7 +245,13 @@ public class Forest : MonoBehaviour
     void Follow(float x, float y, float vx, float dt, bool snap)
     {
         // Keep the horizon stable on small hops and expose the landing area on long leaps.
-        float radius = Mathf.Clamp(720 / view.aspect,415,456);
+        if (!Mathf.Approximately(view.aspect,framedAspect))
+        {
+            framedAspect = view.aspect;
+            pan = lift = 0;
+            snap = true;
+        }
+        float radius = Mathf.Clamp(720 / framedAspect,415,456);
         float half = radius*view.aspect;
         view.orthographicSize = radius;
         float intent = state[10] == 0 ? Mathf.Clamp(vx/260,-1,1) : (float)state[2];
@@ -240,7 +261,18 @@ public class Forest : MonoBehaviour
         cameraX = snap ? targetX : Mathf.SmoothDamp(cameraX,targetX,ref pan,.22f,1000,dt);
         cameraY = snap ? targetY : Mathf.SmoothDamp(cameraY,targetY,ref lift,.33f,420,dt);
         view.transform.position = new Vector3(cameraX,cameraY,-10);
-        Set(sky,cameraX,cameraY-radius,half*2+2,2*radius+2);
+        float height = radius*2+2;
+        float width = height * sky.sprite.rect.width / sky.sprite.rect.height;
+        float right = cameraX+half+1;
+        float bottom = cameraY-height*.5f;
+        Set(sky,right-width*.5f,bottom,width,height);
+        for (int i = 0; i < skyExtensions.Length; ++i)
+        {
+            var strip = skyExtensions[i];
+            float edge = right-width-i*width*.5f;
+            strip.enabled = edge > cameraX-half-1;
+            if (strip.enabled) Set(strip,edge-width*.25f,bottom,width*.5f+1,height);
+        }
         farHills.position = new Vector3(.90f*cameraX-1450,0,0);
         nearHills.position = new Vector3(.66f*cameraX-300,0,0);
         for (int i = 0; i < pollen.Length; i++)
@@ -265,7 +297,7 @@ public class Forest : MonoBehaviour
             ? Mathf.SmoothStep(0,1,(t-.21f)/.15f)*Mathf.Exp(-8*release)*Mathf.Cos(24*release)
             : 0;
         float pulse = state[14]==1 ? 4*Mathf.Sin(clock*7) : 1.6f*Mathf.Sin(clock*3);
-        Set(mushroom,2250,-7,171+25*compression,119-49*compression+pulse);
+        Set(mushroom,2250,-7,171+25*compression,128-49*compression+pulse);
         bool riding = state[10]==2;
         float bob = Mathf.Sin(3*clock);
         float duckTarget = state[14]==2 ? (x<2500 ? 2395 : 2605) : 2500+18*Mathf.Sin(clock*1.6f);
@@ -274,7 +306,7 @@ public class Forest : MonoBehaviour
         float bobHeight = riding && x >= 2385 && x <= 2615 ? y-63 : -54+5*bob;
         Set(duck,duckX,bobHeight,122,107);
         duck.transform.rotation = Quaternion.Euler(0,0,3*bob);
-        Set(water,2500,-249,340,251+3*bob);
+        Set(water,2500,-249,840,252+3*bob);
         flag.transform.rotation = Quaternion.Euler(0,0,1.3f*Mathf.Sin(clock*2.7f));
     }
 
