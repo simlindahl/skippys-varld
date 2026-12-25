@@ -1,21 +1,85 @@
 name: Fnisskogen
 on:
   workflow_dispatch:
+    inputs:
+      build:
+        description: Existing Unity build number (blank starts a build)
+        type: string
   push:
     branches: [main]
-    paths: ['.github/workflows/web.yml']
+    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**']
 permissions:
   contents: read
+concurrency:
+  group: fniss-web
+  cancel-in-progress: false
 jobs:
-  verify:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 45
     steps:
-      - name: Unity build access
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project Tests
+      - name: Unity WebGL
         env:
           AUTH: ${{ secrets.UNITY_BUILD_BASIC }}
+          BUILD: ${{ inputs.build }}
+          BASE: https://build-automation.services.api.unity.com/v2/orgs/5774196169573/projects/c0017fd3-a3d9-4686-b3a1-ccdf05a2d8ba/buildtargets/fnisskogen-webgl/builds
         run: |
-          curl -sS -H "Authorization: Basic $AUTH" -o build.json -w 'HTTP %{response_code}\n' 'https://build-api.cloud.unity3d.com/api/v2/orgs/5774196169573/projects/c0017fd3-a3d9-4686-b3a1-ccdf05a2d8ba/buildtargets/fnisskogen-webgl/builds/1'
-          jq '{fields:keys,status:.buildStatus,links:(.links // {} |keys),code:.code}' build.json
-          jq -e '.buildStatus != null' build.json
+          set -euo pipefail
+          api() { curl --fail --silent --show-error --max-time 60 -H "Authorization: Basic $AUTH" -H 'Content-Type: application/json' "$@"; }
+          if [[ -z $BUILD ]]; then
+            BUILD=$(api -d '{"clean":false,"branch":"main"}' "$BASE" | jq -er 'if type=="array" then .[0].build else .build end')
+          fi
+          [[ $BUILD =~ ^[0-9]+$ ]]
+          for i in {1..120}; do
+            api "$BASE/$BUILD" > result.json
+            status=$(jq -er .buildStatus result.json)
+            echo "Unity #$BUILD $status"
+            case "$status" in
+              success) break;;
+              failure|failed|canceled|cancelled|error) exit 1;;
+            esac
+            sleep 20
+          done
+          [[ $status == success ]]
+          jq '.links|keys' result.json
+          url=$(jq -er '.links.download_primary.href // .links.download.href' result.json)
+          if [[ $url == "$BASE/$BUILD/"* ]]; then
+            api -L --proto '=https' "$url" -o web.zip
+          else
+            curl -fsSL --proto '=https' "$url" -o web.zip
+          fi
+      - name: Validate PWA
+        run: |
+          unzip -q web.zip -d out
+          root=$(dirname "$(find out -name manifest.webmanifest -print -quit)")
+          test -s "$root/index.html"
+          test -s "$root/Build/"*.wasm
+          test -s "$root/Build/"*.data
+          node --check "$root/sw.js"
+          mkdir Web
+          cp -r "$root"/* Web/
+          find Web -name '*DoNotShip*' -prune -exec rm -rf {} +
+          ! find Web -type l | grep .
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Web
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
