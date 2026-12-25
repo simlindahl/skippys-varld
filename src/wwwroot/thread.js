@@ -107,7 +107,7 @@ function wobble(type,values,duration,delay=0){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return '';
  return `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${duration}s" begin="-${delay}s" repeatCount="indefinite"/>`;
 }
-function swimmer(x,y,size,duck){
+export function swimmer(x,y,size,duck){
  const body=duck?'<image href="duck.webp" transform="scale(-1 1)" x="-46" y="-75" width="92" height="80"/>':
  `<path fill="#edc492" d="M-59 -43L-14 -34L-4 -73L58 -44L34 -4L-32 0Z"/>
  <path fill="#fff3cd" d="M-4 -73L29 -30L58 -44L34 -4L-22 -33Z"/>
@@ -139,6 +139,7 @@ export function wildlife(container,world){
  if(world!==-1&&world!==0)return;
  const svg=layer(container,'wildlife');
  if(world===-1){
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
   svg.innerHTML=swimmer(585,478,.83,true)+swimmer(1053,463,.87,false);
  }else{
   svg.style.zIndex='0';

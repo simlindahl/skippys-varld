@@ -1,0 +1,71 @@
+#message.title,.passage {
+ background:#1fb4bf url(ocean.webp) center/cover;
+}
+#message.title>div {
+ position:relative;place-self:center;display:block;margin:0;padding:0;overflow:visible;
+ width:100%;height:100%;max-width:none;min-width:0;max-height:none;
+ background:none;box-shadow:none;border:0;outline:0;border-radius:0;
+}
+#message.title h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#message.title #strap{display:none}
+#message.title #options{display:contents}
+.archipelago{width:100%;height:100%;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.archipelago i,.archipelago svg{position:absolute;display:block}
+.archipelago i{background:center/contain no-repeat;filter:drop-shadow(0 .75vh .42vh #07313f66)}
+.archipelago .coast{width:min(27vw,50vh);aspect-ratio:1;background-image:url(start-coast.webp);background-size:200%}
+.archipelago .grove{left:-3%;top:-6%;background-position:left top}
+.archipelago .candy{right:-3%;top:-7%;background-position:right top}
+.archipelago .castle{left:-3%;bottom:-6%;background-position:left bottom}
+.archipelago .kitten{right:-3%;bottom:-6%;background-position:right bottom}
+.archipelago .green,.archipelago .brand{left:50%;translate:-50% -50%}
+.archipelago .green{top:54%;width:min(76vw,129vh);aspect-ratio:3/2;background-image:url(start-meadow.webp)}
+.archipelago .brand{top:22%;width:min(66vw,82vh);aspect-ratio:1752/897;background-image:url(start-brand.webp)}
+.archipelago .yarn{inset:0;width:100%;height:100%;filter:drop-shadow(0 .4vh .24vh #5b152a88)}
+.archipelago .sailing{width:min(15vw,24vh);filter:drop-shadow(0 .35vh .26vh #07313f40)}
+.archipelago .boat{right:1%;top:51%;rotate:6deg}
+.archipelago .duckling{left:2%;top:40%}
+#message.title #resume,#message.title #options button:is(.toMap,.toHome){
+ position:absolute;padding:0;margin:0;min-height:0;min-width:0;height:auto;
+ box-shadow:none;border:0;color:transparent;font-size:0;translate:-50% -50%;
+ background:transparent url(start-keys.webp) no-repeat;filter:drop-shadow(0 .75vh .4vh #33172577);
+}
+#message.title #resume{
+ left:50%;top:54%;width:min(38vw,47vh);aspect-ratio:928/410;border-radius:24%/52%;
+ background-size:191.16% auto;background-position:49.9% 3%;
+}
+#message.title #options button:is(.toMap,.toHome){
+ top:78%;width:min(26vw,33vh);aspect-ratio:640/426;border-radius:34%;
+ background-size:277.1875% auto;
+}
+#message.title #options button.toHome{left:calc(50% - min(14vw,17.5vh));background-position:11.46% 94.58%}
+#message.title #options button.toMap{left:calc(50% + min(14vw,17.5vh));background-position:88.1% 94.58%}
+#message.title #options .toHats{position:absolute;bottom:2%;left:2%}
+#message.title button::before,#message.title #resume::after{display:none}
+#message.title #options button:focus-visible,#message.title #resume:focus-visible,
+main.gamepad #message.title #options button:focus,main.gamepad #message.title #resume:focus{
+ outline:4px solid #fffbd5;outline-offset:1px;box-shadow:0 0 0 8px #69314d;
+}
+@media (max-aspect-ratio: 7/5){
+ .archipelago .brand{top:25%;width:67vw}
+ .archipelago .green{width:93vw}
+ .archipelago .coast{width:33vw}
+ .archipelago .grove,.archipelago .castle{left:-9%}
+ .archipelago .candy,.archipelago .kitten{right:-9%}
+ #message.title #resume{top:53%;width:39vw}
+ #message.title #options button:is(.toMap,.toHome){top:76%;width:27vw}
+}
+@media (prefers-reduced-motion:no-preference){
+ .archipelago .brand{animation:land .65s ease-out}
+ #message.title #resume::before{display:block;inset:4%;border:0;opacity:0;
+ background:linear-gradient(110deg,transparent 30%,#fff5ce80 50%,transparent 70%) 100%/300% 100%;
+ animation:sheen 5s ease-in-out infinite;animation-delay:1.6s}
+}
+@keyframes sheen{0%,25%,100%{opacity:0}10%{opacity:1}0%{background-position:100%}25%,100%{background-position:0}}
+#message.title button{z-index:2}
+@media (max-aspect-ratio: 7/5){
+ .archipelago .green{width:80vw}
+ .archipelago .brand{width:63vw;top:24%}
+ .archipelago .duckling{left:0;top:38%}
+ .archipelago .boat{right:0;top:52%}
+ .archipelago .yarn{scale:1.04 1}
+}
