@@ -11,4 +11,4 @@ Fysiktest med .NET 10 från projektmappen
 `dotnet run --project Tests`
 
 ## GitHub Actions
-Push till main kör fysiktest, GameCI och exportkontroller. Ange UNITY_LICENSE, UNITY_EMAIL och UNITY_PASSWORD som Actions secrets för Unity Personal. Lägg NETLIFY_AUTH_TOKEN och NETLIFY_SITE_ID på miljön production för en separat tom Netlify-sajt. Använd aldrig originalspelets sajt-ID. Endast Web publiceras. Webbexporten sparas i sju dagar även om publiceringen misslyckas.
+Push till main kör fysiktest, GameCI och exportkontroller. Ange UNITY_LICENSE, UNITY_EMAIL och UNITY_PASSWORD som Actions secrets för Unity Personal. Välj GitHub Actions under Settings → Pages. Endast innehållet i Web publiceras på Pages. Källkoden är offentlig.
