@@ -82,7 +82,7 @@ function roomPlan(part,replay){
  return {room:true,world:5,part,boss,arena,stream:false,obstacles,goal,
   items,stars,gravity:.92,name:worlds[5][boss?1:part+3]};
 }
-export function design(n,replay=false){
+export function originalRoute(n,replay){
  if(n>=dollhouse)return roomPlan(n-dollhouse,replay);
  const world=Math.floor(n/4),part=n%4,boss=part===3,index=world*3+part;
  const stream=!boss&&[0,2,5,7,9,11,13,14].includes(index);
@@ -113,6 +113,64 @@ export function design(n,replay=false){
  return {world,part,boss,arena,stream,obstacles,goal,items,stars,gravity:[1,.94,.68,.78,1][world],name:worlds[world][boss?1:part+3]};
 }
 let dispose;
+// Keep the opening, creek, kittens and earned IDs intact. Extend the approach
+// before moving the flag (or the entire boss arena) by the added distance.
+export function design(n,round=0){
+ const replay=round>0;
+ const p=originalRoute(n,replay);
+ const {world,part,boss,obstacles,items}=p;
+ const rank=itinerary.indexOf(world);
+ const lift=[94,65+rank*6,4.6-.25*rank];
+ const patterns=[
+  [[540,72],[600,95],[530,76]],
+  [[510,85],[310,123],[570,85],[335,106]],
+  [[560,...lift],[480,118],[300,83],[480,128]],
+  [[510,90],[164,146],[530,...lift],[530,99]],
+  [[540,...lift],[420,92],[240,140],[510,...lift]],
+  [[500,90],[164,135],[164,166],[545,...lift],[435,127]]
+ ];
+ const theme=Math.min(rank+Number(!boss&&part===2),5);
+ const path=patterns[theme].slice();
+ if(part===1)path.push([505,104]);
+ if(part===2)path.push([470,110],[rank<2?360:195,148]);
+ if(boss)path.splice(2);
+ // A low gate, a lift with a high ledge and a wave of staggered platforms.
+ // Each timed obstacle can be retried from rest at its base.
+ const hard=round>=2;
+ const sections=[
+  [['gate',550,replay?(hard?143:112):85,replay?(hard?178:151):90,hard?2.45:replay?3.25:3.8]],
+  [['lift',540,85,replay?(hard?165:130):80,replay?3.8:4],['tower',164,replay?(hard?375:322):205]],
+  replay?[['wave',540,90,120,3.6],['wave',164,148,128,3.6],['wave',164,201,125,3.6]]:
+   [['wave',540,78,58,4],['wave',164,116,55,4],['wave',164,151,53,4]]
+ ];
+ // The first trip previews each shape without a mandatory wait.
+ const groups=replay?1+Number(rank>=2||hard)+Number(hard&&rank>=3):Number(rank>=3&&!boss);
+ for(let i=0;i<groups;i++)path.push(...sections[(rank+part+i)%3]);
+ p.round=Number(round);
+ p.features=new Map();
+ const end=obstacles.at(-1)[0];
+ let x=end;
+ for(const beat of path){
+  const tagged=typeof beat[0]==='string';
+  const [gap,...shape]=tagged?beat.slice(1):beat;
+  x+=gap;
+  if(tagged)p.features.set(x,beat[0]);
+  obstacles.push([x,...shape]);
+ }
+ p.goal+=x-end;
+ if(boss)p.arena+=x-end;
+ else {
+  // Leave the sign bit free in Level's heart mask.
+  const trail=obstacles.slice(-path.length);
+  const count=Math.min(31-items.length,trail.length);
+  for(let i=0;i<count;i++){
+   const [pos,height]=trail[Math.floor(i*trail.length/count)];
+   items.push([pos,height+168]);
+  }
+  if(world!==0&&!p.room)p.stars[2]=[x+120,Math.max(365,obstacles.at(-1)[1]+115)];
+ }
+ return p;
+}
 export function stop(){ dispose?.(); dispose=null; }
 
 export async function start(root, game) {
@@ -231,6 +289,11 @@ export async function start(root, game) {
   // Older saves had a separate shortcut. Keep previously unlocked stops.
   if(save.open>=12||save.done[11]||save.at>=dollhouse)
    save.catOpen=Math.max(save.catOpen,dollhouse,save.at);
+  // Legacy saves prove one full journey at most. A repeat win on one boss
+  // cannot advance the difficulty without the other 23 stages.
+  const cleared=()=>campaign.every(n=>save.done[n]);
+  save.round=save.round===2?2:cleared()?1:0;
+  save.replayed??={};
   let mapWorld=0,newLink=false;
   for(const n of campaign)if(save.done[n]){
    save.furthest[n]=1;
@@ -380,7 +443,7 @@ export async function start(root, game) {
   let menuIndex=0,menuButtons=[],navHeld=0;
   const count=m=>m.toString(2).split('1').length-1;
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-  const layouts=Array.from({length:campaign.length},(_,i)=>design(i,true));
+  const layouts=Array.from({length:campaign.length},(_,i)=>design(i,2));
   const logs=Array.from({length:Math.max(...layouts.map(l=>l.obstacles.length))},()=>sprite('f-props')),flag=sprite('flag');
   const collectibles=Array.from({length:Math.max(...layouts.map(l=>l.items.length+l.stars.length))},()=>sprite('heart'));
   const pal=sprite('pal0'),target=sprite('heart'),guide=new PIXI.Graphics();
@@ -407,7 +470,7 @@ export async function start(root, game) {
   function select(n){
    for(const s of partyHearts)s.visible=false;
    chapter=captionUntil=0;bubblePopped=false;
-   friends.forEach(a=>a.visible=false);level=n;plan=design(n,!!save.done[n>=dollhouse?23:lastLevel]);
+   friends.forEach(a=>a.visible=false);level=n;plan=design(n,save.round);
    stopSound();won=false;lastPickup=-10;
    const track=themeFor(plan);
    if(music.getAttribute('src')!==track){music.src=track}
@@ -437,7 +500,10 @@ export async function start(root, game) {
   function completed(){
    const destination=nextStop(level);
    newLink=level!==lastLevel&&destination>(destination>=dollhouse?save.catOpen:save.open);
+   if(save.round===1)save.replayed[level]=true;
    save.done[level]=true;
+   if(save.round===0&&cleared())save.round=1;
+   else if(save.round===1&&campaign.every(n=>save.replayed[n]))save.round=2;
    save.furthest[level]=1;
    if(plan.boss)save.hits[level]=3;
    if(plan.room)save.kittens=Math.max(save.kittens||0,count(starMask));
@@ -482,12 +548,44 @@ export async function start(root, game) {
    }
    const hint=plan.obstacles.find(([pos,h])=>pos-x>50&&pos-x<230&&h>y);
    if(hint&&!air){
-    const a=hint[0]-cam,b=floor-hint[1]-60+Math.sin(now*6)*10;
+    const a=hint[0]-cam-(plan.features.has(hint[0])?65:0),b=floor-hint[1]-60+Math.sin(now*6)*10;
     guide.moveTo(a-22,b).lineTo(a,b-23).lineTo(a+22,b).stroke({color:0xffffff,width:10,cap:'round'});
    }
    for(const [pos,h,travel] of plan.obstacles){
     const px=pos-cam;
-    if(!travel||px< -100||px>W+100)continue;
+    if(px< -100||px>W+100)continue;
+    const feature=plan.features.get(pos);
+    if(feature){
+     const top=floor-h;
+     const color={gate:0xab4269,lift:0x317d81,tower:0x805592,wave:0x397bb2}[feature];
+     // Twin suspension straps connect the tread to the padded sprite below.
+     for(const side of [-1,1]){
+      const strap=px+side*54;
+      guide.roundRect(strap-7,top+9,14,h*.4,6).fill(color).stroke({color:0xffe6af,width:3});
+      for(let j=25;j<h*.4;j+=13)guide.roundRect(strap-1,top+j,2,7,1).fill(0xffe6af);
+     }
+     // Quilted bellows, a stack of cushions and scalloped wave tops.
+     if(feature==='lift'){
+      for(let j=0;j<5;j++){
+       const y=top+20+j*(h-20)/5;
+       guide.moveTo(px-60,y).lineTo(px,y+(h-20)/6).lineTo(px+60,y)
+        .stroke({color:0xffe6af,width:8,join:'round'});
+      }
+     }
+     if(feature==='tower')for(let j=2;j<=4;j++){
+      guide.roundRect(px-82,top+j*h/5-6,164,13,6).fill(color);
+      for(let k=-70;k<=70;k+=14)guide.roundRect(px+k-4,top+j*h/5,8,2,1).fill(0xffe7c6);
+     }
+     const ready=feature==='gate'&&h<=185;
+     guide.roundRect(px-83,top-6,166,35,16).fill(ready?0x247457:color)
+      .stroke({color:0xfff0ce,width:3});
+     for(let j=-3;j<=3;j++){
+      const y=top+11+(feature==='wave'?5*Math.sin(j+now*4):0);
+      if(ready)guide.star(px+22*j,y,5,9).fill(0xffe275);
+      else guide.roundRect(px+22*j-6,y-2,12,4,2).fill(0xffefcf);
+     }
+    }
+    if(!travel)continue;
     const cy=floor-h*.48+4*Math.sin(now*3);
     guide.circle(px,cy,19).fill({color:0x432651,alpha:.76});
     for(const d of [-1,1])guide.moveTo(px-7,cy+d*4).lineTo(px,cy+d*11).lineTo(px+7,cy+d*4).stroke({color:0xfff8d7,width:4,cap:'round'});
@@ -497,7 +595,9 @@ export async function start(root, game) {
     pal.visible=true;
     const offset=plan.arena;
     if(x>=offset)arenaTime+=dt;
-    const t=arenaTime,k=bossHits;
+    // Rematches start faster. Gradually restore a generous hit window.
+    const challenge=plan.round*clamp(1-Math.max(0,arenaTime-10)/10);
+    const t=arenaTime*(1+.19*plan.round),k=bossHits;
     cool=Math.max(0,cool-dt);
     // Each friend has a different rhythm. Targets wait indefinitely and never hurt Skippy.
     const bx=850+35*Math.sin(t*1.8)+(w===0?Math.max(0,x-offset-625):0);
@@ -529,6 +629,7 @@ export async function start(root, game) {
       }
      }
     }
+    ty+=challenge*(18+22*Math.sin(2.4*t+k));
     tx+=offset;
     if(w===2){
      for(let i=0;i<3;i++){
@@ -556,7 +657,7 @@ export async function start(root, game) {
     target.width=target.height=84+8*Math.sin(t*6);
     if(target.visible){
      guide.circle(tx-cam,floor-ty,54).fill({color:0xffffff,alpha:.14}).stroke({color:0xfffce9,width:4});
-     const reach=w===0?215:Math.min(620,123+Math.max(0,t-14)*12);
+     const reach=w===0?215-50*challenge:Math.min(620,123-19*challenge+Math.max(0,arenaTime-14)*12);
      if(w===0&&!air&&x>=offset){
       const a=tx-cam,b=floor-ty+100+8*Math.sin(t*6);
       guide.moveTo(a-17,b).lineTo(a,b-17).lineTo(a+17,b).stroke({color:0xffffff,width:8,cap:'round'});
@@ -565,7 +666,7 @@ export async function start(root, game) {
       const sign=tx-cam<60?-1:1,edge=sign<0?56:W-56;
       guide.moveTo(edge,floor-292).lineTo(edge+25*sign,floor-267).lineTo(edge,floor-242).stroke({width:12,color:0xfff6b3,cap:'round'});
      }
-     if(x>=offset&&!cool&&air&&y>65&&Math.abs(tx-x)<reach&&Math.abs(y+115-ty)<150){
+     if(x>=offset&&!cool&&air&&y>65&&Math.abs(tx-x)<reach&&Math.abs(y+115-ty)<150-22*challenge){
       bossHits++;if(bossHits>(save.hits[level]||0)){save.hits[level]=bossHits;persist()}bubblePopped=w===0;cool=w===0?.55:1.15;burst(tx,ty,24);fx(true);hud();
       if(bossHits===3){
        celebration=w===0?3.6:level===lastLevel?3.7:1.65;

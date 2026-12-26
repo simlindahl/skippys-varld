@@ -86,7 +86,7 @@ def journey(browser, kind, replay):
     page.goto(os.getenv("SKIPPY_URL", "http://localhost:8123/"))
     page.locator("#message.title #resume").wait_for()
     page.evaluate(DRIVER, kind)
-    for lap in range(2 if replay else 1):
+    for lap in range(3 if replay else 1):
         for n in [*range(12),20,21,22,23,*range(12,20)]:
             page.locator("#resume").evaluate("button => button.click()")
             if n == 0 and lap:
@@ -107,6 +107,7 @@ def journey(browser, kind, replay):
     page.reload()
     page.locator("#message.title #resume").wait_for()
     profile = page.evaluate("JSON.parse(localStorage.getItem('skippy.v1'))")
+    assert profile["round"] == (2 if replay else 1), profile["round"]
     assert all(profile["done"][str(n)] for n in range(24))
     assert all(profile["furthest"][str(n)] == 1 for n in range(24)), profile["furthest"]
     assert profile["kittens"] == 3 and profile["open"] == 19
@@ -118,7 +119,7 @@ def journey(browser, kind, replay):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=["keyboard", "touch", "pad"], default="keyboard", nargs="?")
-    parser.add_argument("--replay", action="store_true", help="Also play all extended campaign levels")
+    parser.add_argument("--replay", action="store_true", help="Also play both harder rounds")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),

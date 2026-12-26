@@ -1,6 +1,7 @@
 using Skippy;
 using System.Text.Json;
 
+if(args is ["--routes",var routes]) { Routes.Check(routes); return; }
 if (args is ["--forest", var input, var output])
 {
     ForestRoute.Check(input, output);
