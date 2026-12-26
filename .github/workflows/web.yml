@@ -16,10 +16,29 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      - name: Compress music and app icons for Pages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-pil
+          cd src/wwwroot
+          # Only modify the disposable checkout, before Blazor hashes offline assets.
+          for track in meadow candy bubble pillow moon kittens hiccup pudding octopus snore muffel yarn; do
+            ffmpeg -v error -nostdin -i "$track.mp3" -map 0:a:0 -map_metadata -1 -c:a libmp3lame -b:a 96k "$RUNNER_TEMP/$track.mp3"
+            mv "$RUNNER_TEMP/$track.mp3" "$track.mp3"
+          done
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for path in Path('.').glob('skippy-*.png'):
+              with Image.open(path) as image:
+                  image.convert('RGBA').quantize(colors=256).save(path, optimize=True)
+          PY
       - run: dotnet publish src -c Release -p:CompressionEnabled=false -o publish
       - name: Prepare Pages and check offline assets
         run: |
           cd publish/wwwroot
+          du -sb _framework
+          du -sb .
           test -s sw.js
           test -s service-worker-assets.js
           cp -r ../../legacy pixi
