@@ -9,6 +9,8 @@ permissions:
   packages: read
 jobs:
   build:
+    outputs:
+      pages_name: ${{ steps.archive.outputs.name }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +19,7 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - name: Restore internal PlayKit when accessible
+      - name: Restore required private PlayKit packages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -30,11 +32,8 @@ jobs:
           dotnet nuget add source https://nuget.pkg.github.com/simlindahl/index.json -n internal -u "$GITHUB_ACTOR" -p "$GH_TOKEN" --store-password-in-clear-text --configfile NuGet.Config
           dotnet new classlib --no-restore -n Probe
           dotnet add Probe package PlayKit.Core --version '[1.0.0]' --no-restore
-          if dotnet restore Probe --configfile NuGet.Config -p:NuGetAudit=false; then
-            echo "UsePlayKitPackages=true" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Internal restore unavailable. Using the public source build."
-          fi
+          dotnet restore Probe --configfile NuGet.Config -p:NuGetAudit=false
+          echo "UsePlayKitPackages=true" >> "$GITHUB_ENV"
       - name: Compress music and app icons for Pages
         run: |
           sudo apt-get update -qq
@@ -66,9 +65,12 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install chromium
           python tests/smoke.py
+      - id: archive
+        run: echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
+          name: ${{ steps.archive.outputs.name }}
           path: publish/wwwroot
   deploy:
     needs: build
@@ -84,6 +86,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.pages_name }}
         id: deploy
       - uses: actions/checkout@v4
         with:
