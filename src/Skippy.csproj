@@ -6,7 +6,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(UsePlayKitPackages)' == 'true'">
+    <DefineConstants>$(DefineConstants);PLAYKIT</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="PlayKit.Core" Version="[1.0.0]" Condition="'$(UsePlayKitPackages)' == 'true'" />
     <!-- Forest now reads these sprites from the f-* atlases. -->
     <Content Remove="wwwroot/grass.webp;wwwroot/hills.webp;wwwroot/log.webp;wwwroot/sky.webp" />
     <ServiceWorker Include="wwwroot/sw.js" PublishedContent="wwwroot/sw.published.js" />
