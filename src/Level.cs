@@ -11,6 +11,14 @@ public sealed class Level
         for(int i=0;i<Obstacles.Length;i++)
         {
             var p=Obstacles[i];
+#if PLAYKIT
+            if (p.Length >= 4)
+            {
+                var lift = new PlayKit.Platform(p[0] - 82, p[0] + 82, p[1], p[2], p[3]);
+                Heights[i] = lift.HeightAt(elapsed + i * 1.7 * p[3] / Math.Tau);
+                continue;
+            }
+#endif
             Heights[i]=p.Length<4 ? p[1] : p[1]+p[2]*(1-Math.Cos(elapsed*Math.Tau/p[3]+i*1.7))*.5;
         }
     }
