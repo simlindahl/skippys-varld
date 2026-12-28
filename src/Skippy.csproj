@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="PlayKit.Core" Version="[1.0.0]" Condition="'$(UsePlayKitPackages)' == 'true'" />
+    <Content Include="../vendor/playkit/feel.mjs" Link="wwwroot/runtime/feel.mjs" />
     <!-- Forest now reads these sprites from the f-* atlases. -->
     <Content Remove="wwwroot/grass.webp;wwwroot/hills.webp;wwwroot/log.webp;wwwroot/sky.webp" />
     <ServiceWorker Include="wwwroot/sw.js" PublishedContent="wwwroot/sw.published.js" />
