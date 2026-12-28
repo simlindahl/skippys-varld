@@ -7,6 +7,7 @@ presenting frames. This is not a GPU benchmark or a physical controller test.
 """
 import argparse
 import os
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -16,11 +17,44 @@ def instrument(route):
     source = route.fetch().text()
     assert source.count("app.render();") == 1
     assert "raf=requestAnimationFrame(tick)" in source
+    # Observe the real simulation. Keep the 1.0 camera equations as an oracle.
+    source = """import {createRecorder,createPlayback} from './test-replay.mjs';
+      let track, samples;
+    """ + source
     source = source.replace("app.render();", """
+      if (restarting || !track) {
+        track=createRecorder({maxTick:4000,maxStep:48,errorSquared:1});
+        samples=[];
+      }
+      const pose=Number(!!air)+2*Number(!!ride);
+      track.sample(samples.length,x,y,pose);
+      samples.push([x,y,pose]);
+      window.verifyTrack=()=>{
+        const at=createPlayback(track.snapshot());
+        samples.forEach(([px,py,state],i)=>{
+          const point=at(i);
+          if(!point || Math.hypot(point.x-px,point.y-py)>1.000001 || point.state!==state)
+            throw Error('Replay mismatch at '+i);
+        });
+        return samples.length;
+      };
+
       window.state = {x, air, ride, prep, level, mode, action, celebration, bossHits,
         catOpen: save.catOpen, open: save.open, tally, starMask, arena: plan.arena, world: plan.world,
         boss: plan.boss, obstacles: plan.obstacles.map(p=>p[0])};
     """).replace("raf=requestAnimationFrame(tick)", "window.stepScene=tick")
+    source = source.replace("lift=damp(", """
+      const expectedLift=lift+(Math.max(0,y-205)-lift)*(1-Math.exp(-11*dt));
+      const expectedLead=lookAhead+(vx*.19-lookAhead)*(1-Math.exp(-8*dt));
+      const diff=x-W*(plan.boss?.45:.37)+expectedLead-camX;
+      const travel=Math.max(0,Math.abs(diff)-24)*(1-Math.exp(-7*dt));
+      const expectedX=camX+Math.sign(diff)*(ride?travel:Math.min(travel,270*dt));
+      lift=damp(""").replace("const cam=camX,bx=x-cam;", """
+      if(lift!==expectedLift || lookAhead!==expectedLead ||
+         camX!==Math.max(0,x-W*.75,Math.min(x-W*.19,expectedX)))
+        throw Error('Camera mismatch');
+      const cam=camX,bx=x-cam;""")
+    assert "const expectedLift=" in source and "throw Error('Camera mismatch')" in source
     route.fulfill(status=200, content_type="application/javascript", body=source)
 
 
@@ -82,6 +116,8 @@ def journey(browser, kind, replay):
                             has_touch=True, reduced_motion='reduce', service_workers="block")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    module = Path(__file__).resolve().parents[1] / "vendor/playkit/replay.mjs"
+    page.route("**/test-replay.mjs", lambda route: route.fulfill(path=module, content_type="application/javascript"))
     page.route("**/scene.js", instrument)
     page.goto(os.getenv("SKIPPY_URL", "http://localhost:8123/"))
     page.locator("#message.title #resume").wait_for()
@@ -92,6 +128,7 @@ def journey(browser, kind, replay):
             if n == 0 and lap:
                 page.locator("#message.final #resume").evaluate("button => button.click()")
             result = page.evaluate("playRoute()")
+            assert page.evaluate("verifyTrack()") > 1
             print(kind, lap + 1, n, result["mode"], result["frames"], result["bossHits"],
                   result["tally"], result["starMask"], flush=True)
             assert result["level"] == n and result["mode"] == "win", result

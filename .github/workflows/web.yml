@@ -65,6 +65,13 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install chromium
           python tests/smoke.py
+      - name: Compare camera and replay across all worlds
+        run: |
+          python -m http.server 8123 --bind 127.0.0.1 --directory publish/wwwroot > "$RUNNER_TEMP/skippy-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export SKIPPY_URL=http://127.0.0.1:8123/
+          for input in keyboard touch pad; do python tests/journey.py "$input"; done
       - id: archive
         run: echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3

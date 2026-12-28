@@ -1,3 +1,4 @@
+import {damp} from './runtime/feel.mjs';
 import {sewMenu,sewHud,patch} from './icons.js';
 import {welcome} from './welcome.js';
 import {atlas} from './atlas.js';
@@ -875,7 +876,7 @@ export async function start(root, game) {
    quiet=active?0:quiet+dt;
    const beat=(start,end,ramp)=>smooth((quiet-start)/ramp)*smooth((end-quiet)/ramp);
    const target=active?0:smooth((quiet-11)/1.6);
-   nap+= (target-nap)*(1-Math.exp(-dt*(active?36:6)));
+   nap=damp(nap,target,active?36:6,dt);
    const release=Math.exp(-dt*36);
    peek=active?peek*release:beat(2.1,4.35,.55)+.65*beat(8,9.7,.45);
    hello=active?hello*release:beat(5.2,7.25,.43);
@@ -1437,17 +1438,17 @@ export async function start(root, game) {
     const restarting=reset;
     if(reset){prizeAge=1;turn=danceTime=0;oldFace=face;wake();drive=flightAge=settle=impact=lean=leanRate=previousSpeed=0;wasFlying=false;lift=lookAhead=camX=0;lastV=lastYSpeed=spin=0}
     if(air||prep)bannerDone=true;
-    lift+=(Math.max(0,y-205)-lift)*(1-Math.exp(-11*dt));
+    lift=damp(lift,Math.max(0,y-205),11,dt);
     floor=baseline+lift;
     const landed=wasFlying&&!air;
     if(landed)impact=clamp(-lastYSpeed/760);
     motion(dt,vx,vy,face,air,glide);
     queued=reset=false;now+=dt;
     // Filter only the camera lead. Input and collision timing stay unchanged.
-    lookAhead+=(vx*.19-lookAhead)*(1-Math.exp(-8*dt));
+    lookAhead=damp(lookAhead,vx*.19,8,dt);
     const ideal=x-W*(plan.boss?.45:.37)+lookAhead;
     const delta=ideal-camX;
-    const pan=Math.max(0,Math.abs(delta)-24)*(1-Math.exp(-7*dt));
+    const pan=damp(0,Math.max(0,Math.abs(delta)-24),7,dt);
     // Keep turns near running speed. The mushroom and duck travel faster.
     camX+=Math.sign(delta)*(ride?pan:Math.min(pan,270*dt));
     camX=Math.max(0,x-W*.75,Math.min(x-W*.19,camX));
