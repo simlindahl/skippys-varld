@@ -61,6 +61,7 @@ jobs:
           test -s service-worker-assets.js
           cp -r ../../legacy pixi
           cp -r ../../legacy original
+          cp -r ../../villsocknen .
           cd ../..
           python -m pip install playwright==1.56.0
           python -m playwright install chromium
@@ -72,6 +73,7 @@ jobs:
           trap 'kill "$server"' EXIT
           export SKIPPY_URL=http://127.0.0.1:8123/
           for input in keyboard touch pad; do python tests/journey.py "$input"; done
+          python tests/villsocknen.py "$SKIPPY_URL"
       - id: archive
         run: echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
@@ -106,3 +108,4 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install chromium
           python tests/smoke.py
+          python tests/villsocknen.py "$GAME_URL"
