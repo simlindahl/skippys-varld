@@ -24,8 +24,8 @@ button[hidden]{display:none}
 #slow{margin-left:auto;font-size:15px;width:62px}#slow[aria-pressed=true]{background:#b2f494}
 #banner{position:absolute;top:17%;padding:.4em 1em;color:#49353c;border-radius:30px;background:#fffbeaeb;pointer-events:none;transition:opacity .4s;text-align:center;font-size:clamp(14px,3vmin,22px)}
 #message{background-size:cover;background-position:center}
-#message>div{max-width:95vw;min-width:min(360px,92vw);padding:clamp(15px,4vmin,34px);background:#fff8df;border:3px dashed #ddb579;outline:6px solid #fff8df}
-#message.title>div,#message.home>div,#message.final>div{justify-self:start;margin-left:6vw;max-width:47vw}
+#message>div{max-width:95vmax;min-width:min(360px,92vmax);padding:clamp(15px,4vmin,34px);background:#fff8df;border:3px dashed #ddb579;outline:6px solid #fff8df}
+#message.title>div,#message.home>div,#message.final>div{justify-self:start;margin-left:6vmax;max-width:47vmax}
 #message.title h1{font:bold clamp(48px,12vmin,105px)/1.1 Georgia;color:#597b2c;letter-spacing:-.07em}
 #message small{display:block;color:#9e4b46;letter-spacing:.1em;font-size:clamp(11px,2.4vmin,16px);margin-bottom:7px;white-space:pre-wrap}
 #options{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
@@ -35,16 +35,16 @@ button[hidden]{display:none}
 #resume{background:#db3e69;border-color:#fff;color:white;min-width:168px}
 button:focus-visible{outline:4px solid #36b9cf;outline-offset:3px}
 #score b{color:#925410;font-size:.8em}#score{font-size:18px}
-@media(max-aspect-ratio:1/1){
-#message.title>div,#message.home>div,#message.final>div{margin:0;justify-self:center;align-self:end;margin-bottom:8vh;max-width:92vw}
+@container game (max-aspect-ratio:1/1){
+#message.title>div,#message.home>div,#message.final>div{margin:0;justify-self:center;align-self:end;margin-bottom:8vmin;max-width:92vmax}
 #message{background-position:76% 32%}
 }
-@media(max-width:620px){
+@container game (max-width:620px){
 #hud{gap:4px}#hud button,#score{width:37px;height:40px;font-size:14px}
 #score{width:auto;padding:3px 6px;gap:4px}#score img{width:22px}
 #hud #slow{width:48px;font-size:12px}#options button{padding:3px 6px;min-width:35px}
 }
-@media(max-height:460px){#options button{height:39px}#options,h1{margin-bottom:10px}#options p{margin:0}#banner{top:22%}}
+@container game (max-height:460px){#options button{height:39px}#options,h1{margin-bottom:10px}#options p{margin:0}#banner{top:22%}}
 #hud #sound svg{width:26px}
 #options [data-stars]::after{content:attr(data-stars);font-size:10px;color:#c57602}
 #message #options button:focus-visible,#message #resume:focus-visible{outline:3px solid #773656;outline-offset:3px}
@@ -52,27 +52,19 @@ button:focus-visible{outline:4px solid #36b9cf;outline-offset:3px}
 #message.title #resume::after{content:"";border-block:12px solid transparent;border-left:20px solid white;position:absolute}
 #message.title #resume{height:56px}
 #message.title #options button{padding-inline:16px}
-#message.closet>div{width:min(420px,92vw)}
+#message.closet>div{width:min(420px,92vmax)}
 #message.closet #options button{width:29%;height:clamp(54px,14vmin,82px);font-size:13px;border-radius:20px}
 .closet img{width:auto;height:clamp(28px,7vmin,50px)}
 #message.home #options,#message.final #options{gap:4px}
 #message.home #options button,#message.final #options button{min-width:36px;padding:3px 6px}
-@media(max-height:360px){#message>div{padding:10px}#message #options button{height:34px;padding:2px 6px}#message h1{font-size:20px}#message #options{margin-bottom:6px}}
-#install{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));align-items:center;gap:10px;padding:5px 12px;border-radius:22px;background:#1a301fe6;color:#fffae7;font:600 13px system-ui;max-width:96vw;white-space:nowrap}
+@container game (max-height:360px){#message>div{padding:10px}#message #options button{height:34px;padding:2px 6px}#message h1{font-size:20px}#message #options{margin-bottom:6px}}
+#install{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));align-items:center;gap:10px;padding:5px 12px;border-radius:22px;background:#1a301fe6;color:#fffae7;font:600 13px system-ui;max-width:96vmax;white-space:nowrap}
 body.adult:has(#message.title:not([hidden])) #install{display:flex}
 #install button{width:auto;height:31px;font-size:13px;border:0;padding:0 12px;box-shadow:none}
-@media(min-aspect-ratio:1/1) and (max-height:470px){#install{left:auto;right:6px;transform:none;font-size:11px}}
-@media(max-aspect-ratio:1/1){#message.title>div{margin-bottom:max(12vh,80px)}}
+@container game (min-aspect-ratio:1/1) and (max-height:470px){#install{left:auto;right:6px;transform:none;font-size:11px}}
+@container game (max-aspect-ratio:1/1){#message.title>div{margin-bottom:max(12vmin,80px)}}
 #rotate{display:none}
-@media (orientation:portrait){
- #app,#install{visibility:hidden;pointer-events:none}
- #rotate{position:fixed;inset:0;z-index:9999;display:grid;grid-template:100% / 100%;place-items:center;overflow:hidden;background:#113919 url(rotate.webp) 46% center/500% 100% no-repeat}
- #rotate img{width:100%;height:auto;grid-area:1/1}
- @media (max-aspect-ratio:962/1635){
-  #rotate img{mask-image:linear-gradient(transparent,#000 6% 94%,transparent)}
- }
-}
-#motion{position:absolute;top:3%;right:2%;background:#fffaeafa;border:2px solid #fff;box-shadow:0 6px 24px #17281550;color:#254631;border-radius:20px;padding:12px 16px;width:min(315px,41vw);font:600 14px system-ui;max-height:92%;overflow:auto;touch-action:pan-y}
+#motion{position:absolute;top:3%;right:2%;background:#fffaeafa;border:2px solid #fff;box-shadow:0 6px 24px #17281550;color:#254631;border-radius:20px;padding:12px 16px;width:min(315px,41vmax);font:600 14px system-ui;max-height:92%;overflow:auto;touch-action:pan-y}
 #motion header,#motion nav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
 #motion header{font-size:19px}
 #motion button{font-size:14px;width:auto;height:31px;padding:2px 10px;box-shadow:none;background:#e6ecd8;border:none}
@@ -82,7 +74,7 @@ body.adult:has(#message.title:not([hidden])) #install{display:flex}
 #motion output{float:right;color:#9a3451;font-variant-numeric:tabular-nums}
 #motion input{display:block;width:100%;margin:2px 0 7px;accent-color:#c63d60}
 #motion footer{font-size:11px;font-weight:400}
-@media(max-height:500px){#motion{padding:7px 12px;max-height:68%;width:min(380px,52vw)}#motion section{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}#motion label{font-size:11px}#motion input{margin:0 0 3px}#motion footer{display:none}}
+@container game (max-height:500px){#motion{padding:7px 12px;max-height:68%;width:min(380px,52vmax)}#motion section{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}#motion label{font-size:11px}#motion input{margin:0 0 3px}#motion footer{display:none}}
 /* Keep settings out of the child view. */
 body:not(.adult) #hud button:not(#pause),body:not(.adult) #install,#options:empty{display:none}
 body:not(.adult) #score{box-shadow:none;background:#fff9dfde;border:0}
@@ -92,35 +84,35 @@ body:not(.adult) #resume{min-width:145px;min-height:56px}
 #pause.holding::after{content:"";position:absolute;bottom:-6px;background:#fff7d9;height:5px;border-radius:6px;animation:holdPause 3s linear forwards;box-shadow:0 1px 3px #385b25}
 @keyframes holdPause{from{width:0}to{width:100%}}
 #message.pause #resume{display:none}
-#message.pause #options{margin:0;flex-wrap:nowrap;gap:clamp(7px,2vw,20px)}
-#message.pause #options button{width:min(23vw,29vh,148px);height:min(25vw,32vh,155px);min-width:0;padding:5px 0 8px;grid-template-rows:1fr auto;border-radius:23%;font-size:clamp(11px,min(3.9vh,3vw),18px);font-weight:750;background:#bdeafa;color:#20597e}
+#message.pause #options{margin:0;flex-wrap:nowrap;gap:clamp(7px,2vmax,20px)}
+#message.pause #options button{width:min(23vmax,29vmin,148px);height:min(25vmax,32vmin,155px);min-width:0;padding:5px 0 8px;grid-template-rows:1fr auto;border-radius:23%;font-size:clamp(11px,min(3.9vmin,3vmax),18px);font-weight:750;background:#bdeafa;color:#20597e}
 #message.pause #options button:first-child{background:#b4ed85;color:#295b27}
 #message.pause #options button:nth-child(3){background:#ffc2cb;color:#923457}
 #message.pause #options svg{height:100%;width:57%;min-height:0;filter:drop-shadow(0 2px #ffffff77)}
-#message.parents>div{width:min(92vw,540px);max-height:92vh;overflow:auto;touch-action:pan-y}
-#message.parents #options button{height:clamp(34px,10vh,47px);font-size:clamp(13px,3.8vh,16px)}
+#message.parents>div{width:min(92vmax,540px);max-height:92vmin;overflow:auto;touch-action:pan-y}
+#message.parents #options button{height:clamp(34px,10vmin,47px);font-size:clamp(13px,3.8vmin,16px)}
 #message.parents *{touch-action:pan-y}
 /* Fade out only. Touch restores the controls on the very first frame. */
 #pad.controller-active{opacity:0;transition:opacity .28s ease-out}
 #pad button svg,#hud button svg,main img{pointer-events:none;-webkit-user-drag:none}
 @media(prefers-reduced-motion:reduce){#pad.controller-active{transition:none}}
 main.gamepad #message button:focus,main.gamepad #motion :is(button,input):focus{outline:4px solid #663764;outline-offset:3px;box-shadow:0 0 0 8px #fff9db,0 8px 15px #341c4240;z-index:2;position:relative;scroll-margin:12px}
-@media(max-height:390px){#message.title h1{font-size:34px;margin-bottom:6px}#message.title>div{margin-bottom:4vh;padding:10px}#message.title #options{margin-bottom:8px}}
+@container game (max-height:390px){#message.title h1{font-size:34px;margin-bottom:6px}#message.title>div{margin-bottom:4vmin;padding:10px}#message.title #options{margin-bottom:8px}}
 #message.title #options,#message.pause #options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
 #message.title #options>*{grid-column:span 6;justify-self:center}
-#message.pause #options{width:min(76vw,87vh,486px);gap:clamp(8px,2vh,16px)}
-#message.pause #options button{grid-column:span 2;width:100%;height:min(24vw,28vh,150px)}
+#message.pause #options{width:min(76vmax,87vmin,486px);gap:clamp(8px,2vmin,16px)}
+#message.pause #options button{grid-column:span 2;width:100%;height:min(24vmax,28vmin,150px)}
 #message:is(.title,.pause) #options button:is(.toMap,.toHome){
- grid-column:span 3;width:100%;height:clamp(44px,9vh,64px);padding:3px 4px;display:flex;
+ grid-column:span 3;width:100%;height:clamp(44px,9vmin,64px);padding:3px 4px;display:flex;
  align-items:center;justify-content:center;gap:4px;border-radius:20px;
- font-size:clamp(12px,min(2vw,3.8vh),17px);color:#39561f;background:#d5f6b6
+ font-size:clamp(12px,min(2vmax,3.8vmin),17px);color:#39561f;background:#d5f6b6
 }
 #message:is(.title,.pause) #options button.toMap{background:#c9ecff;color:#244e6c}
-#options :is(.toMap,.toHome) img{height:100%;width:min(6vw,46px);object-fit:contain}
-#message:is(.home,.closet,.title)>div{max-height:94vh;overflow-y:auto;touch-action:pan-y}
-@media(max-height:460px){
- #message.title>div,#message.home>div{margin-bottom:3vh;min-width:min(390px,88vw);padding:10px}
- #message.title h1{font-size:clamp(30px,10vh,44px);margin-bottom:5px}
+#options :is(.toMap,.toHome) img{height:100%;width:min(6vmax,46px);object-fit:contain}
+#message:is(.home,.closet,.title)>div{max-height:94vmin;overflow-y:auto;touch-action:pan-y}
+@container game (max-height:460px){
+ #message.title>div,#message.home>div{margin-bottom:3vmin;min-width:min(390px,88vmax);padding:10px}
+ #message.title h1{font-size:clamp(30px,10vmin,44px);margin-bottom:5px}
  #message.title #options{gap:7px;margin-bottom:9px}
  #message.title #resume{height:44px;min-height:44px}
 }
@@ -233,12 +225,12 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
   75% {transform:translateY(-3px) scale(1.25)}
 }
 @keyframes openBook {from {transform:translateY(9px) scale(.96)}}
-#message.home #options button:has(img) {width:min(6.6vw,10vh);padding:4px;height:min(6.6vw,10vh)}
+#message.home #options button:has(img) {width:min(6.6vmax,10vmin);padding:4px;height:min(6.6vmax,10vmin)}
 #message.home #options img {width:85%;height:85%;object-fit:contain}
-#message.home #options p {font-size:clamp(12px,2.3vh,19px)}
-@media(max-height:460px){
+#message.home #options p {font-size:clamp(12px,2.3vmin,19px)}
+@container game (max-height:460px){
  #message.title #resume::after {transform:scale(.85)}
- #message.title #options button:is(.toMap,.toHome){height:21vh}
+ #message.title #options button:is(.toMap,.toHome){height:21vmin}
  #message.home #options button:has(img){min-width:0}
 }
 
@@ -271,7 +263,7 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
 }
 @keyframes heartRise {from{opacity:0;transform:translateY(138px)}35%,70%{opacity:1}to{opacity:0;transform:translateY(-76px)}}
 @keyframes happyHop {50%{translate:0 -16%}}
-.keepsakes {position:absolute;bottom:2vh;right:2vw;width:min(48vw,82vh);aspect-ratio:3;filter:drop-shadow(0 5px 3px #50230077)}
+.keepsakes {position:absolute;bottom:2vmin;right:2vmax;width:min(48vmax,82vmin);aspect-ratio:3;filter:drop-shadow(0 5px 3px #50230077)}
 .keepsakes>* {position:absolute;bottom:0}
 .keepsakes img[class]:not([class^=hat]) {left:20%;bottom:21%;max-height:74%;object-fit:contain;object-position:bottom}
 .keepsakes img[class^=hat] {left:46%;bottom:15%;max-height:42%;object-fit:contain}
@@ -280,20 +272,20 @@ main.gamepad #message.title button:focus {outline:4px solid #fff5b2;outline-offs
 .garden {left:1%;width:13%;height:35%;background:linear-gradient(100deg,#59a5ad,#a1ded6,#5b8c9c);border-radius:15% 15% 39% 39%;border-top:5px solid #ffdfad}
 .garden i {border-radius:1em;position:absolute;bottom:88%;left:40%;width:5%;height:100%;background:#697936;transform-origin:bottom;transform:rotate(calc((var(--n) - var(--mid))*19deg))}
 .garden i:only-child {transform:rotate(-5deg)}
-.garden i::before {content:"";position:absolute;top:-18%;left:50%;translate:-50%;width:480%;aspect-ratio:1;background:#ffca51;border-radius:50%;box-shadow:0 -.5em var(--petal),.5em 0 var(--petal),0 .5em var(--petal),-.5em 0 var(--petal);font-size:min(1.1vw,1.9vh)}
-#message:has(#room)>div {position:relative;margin:0 0 0 4vw;justify-self:start;align-self:center;min-width:0;width:45vw;max-height:92vh;padding:clamp(10px,2.4vh,24px)}
-#message:has(#room) h1 {margin-bottom:1vh}
-#message:has(#room) #options {display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1.6vh 0;margin:0 0 1.8vh}
-#message:has(#room) #options button {grid-column:span 15;width:92%;justify-self:center;height:clamp(36px,7vh,56px);font-size:clamp(12px,2.5vh,19px)}
-#message:has(#room) #options .friend {grid-column:span 5;width:92%;height:min(7vw,12vh);min-width:0;border-radius:40%}
+.garden i::before {content:"";position:absolute;top:-18%;left:50%;translate:-50%;width:480%;aspect-ratio:1;background:#ffca51;border-radius:50%;box-shadow:0 -.5em var(--petal),.5em 0 var(--petal),0 .5em var(--petal),-.5em 0 var(--petal);font-size:min(1.1vmax,1.9vmin)}
+#message:has(#room)>div {position:relative;margin:0 0 0 4vmax;justify-self:start;align-self:center;min-width:0;width:45vmax;max-height:92vmin;padding:clamp(10px,2.4vmin,24px)}
+#message:has(#room) h1 {margin-bottom:1vmin}
+#message:has(#room) #options {display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1.6vmin 0;margin:0 0 1.8vmin}
+#message:has(#room) #options button {grid-column:span 15;width:92%;justify-self:center;height:clamp(36px,7vmin,56px);font-size:clamp(12px,2.5vmin,19px)}
+#message:has(#room) #options .friend {grid-column:span 5;width:92%;height:min(7vmax,12vmin);min-width:0;border-radius:40%}
 #message:has(#room) #options .friend img {min-height:0;object-fit:contain;width:90%;height:100%}
 #message:has(#room) #options p {grid-column:1/-1;margin:0}
-#message:has(#room) #options .care {grid-column:span 10;grid-template-rows:minmax(0,1fr) auto;height:clamp(56px,14vh,130px);border-radius:28%;padding:5px;background:#ffe6a1}
+#message:has(#room) #options .care {grid-column:span 10;grid-template-rows:minmax(0,1fr) auto;height:clamp(56px,14vmin,130px);border-radius:28%;padding:5px;background:#ffe6a1}
 #message:has(#room) #options .care svg {height:100%}
 #message:has(#room) #options .hug {background:#ffc9d4}
 #message:has(#room) #options .sleep {background:#dcd4ff}
 #message:has(#room) #options .sleep[aria-pressed=true] {background:#948ad2;color:white}
-@media(max-height:460px){
+@container game (max-height:460px){
  #message:has(#room) #options {row-gap:7px}
  #message:has(#room) #resume {min-height:40px;height:40px}
  #message:has(#room) #strap {margin-bottom:0}
@@ -320,7 +312,7 @@ main[data-world="dollhouse"] #pad button:not([data-key=jump]) {--felt:linear-gra
 /* One coordinate space for painted fabric, stitched paths and native controls. */
 #message.atlas {background:repeating-linear-gradient(45deg,#ffffff06 0 1px,transparent 1px 3px),#30b8bd}
 #message.atlas>div {
- --u:min(1vw,1.77778vh);
+ --u:min(1vmax,1.77778vmin);
  width:calc(100 * var(--u));height:calc(56.25 * var(--u));position:relative;
  max-width:none;min-width:0;padding:0;border:none;outline:none;border-radius:0;
  background:none;box-shadow:none;animation:none;
@@ -393,3 +385,5 @@ main[data-world="dollhouse"] #pad button:not([data-key=jump]) {--felt:linear-gra
 #message.atlas.overview [data-world="4"] .ribbon{font-size:calc(2.2 * var(--u))}
 /* The gap between rows keeps the next button clear of the world names. */
 #message.atlas.overview.win #resume{top:43.7%;bottom:auto;left:42.5%;width:15%}
+
+body{overflow:hidden}#app{container:game / size}

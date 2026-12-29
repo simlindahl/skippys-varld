@@ -73,20 +73,9 @@
  const installed=fullscreen.matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(!installed)return;
  async function lock(){
-  try{await screen.orientation?.lock?.('landscape')}catch{/* The rotation screen remains active. */}
- }
- async function enter(e){
-  if(e.type==='keydown'&&!['Space','Enter'].includes(e.code))return;
-  if(!fullscreen.matches&&!document.fullscreenElement&&document.fullscreenEnabled){
-   try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch{}
-  }
-  lock();
-  document.removeEventListener('click',enter,true);
-  document.removeEventListener('keydown',enter,true);
+  try{await screen.orientation?.lock?.('landscape')}catch{/* PlayKit rotates the app instead. */}
  }
  lock();
- document.addEventListener('click',enter,true);
- document.addEventListener('keydown',enter,true);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)lock()});
  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)lock()});
 })();

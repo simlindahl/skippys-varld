@@ -27,6 +27,6 @@ main[data-world] #pad [data-key] .feltIcon {width:62%;height:62%;filter:drop-sha
 #message button:has(>.emblem):not([hidden]){display:flex;align-items:center;justify-content:center;gap:.25em}
 #message.atlas.win #resume .emblem .play{filter:brightness(0) invert(1)}
 /* Fit long labels inside the sewn inset on the smallest landscape screens. */
-#message.pause #options button:not(.toMap,.toHome) span{font-size:min(3.35vh,2.7vw,17px)}
+#message.pause #options button:not(.toMap,.toHome) span{font-size:min(3.35vmin,2.7vmax,17px)}
 #message.pause #options button:is(.toMap,.toHome)::before{inset:4px}
 #message.pause #options button:focus-visible,main.gamepad #message.pause #options button:focus{outline:4px solid #663764;outline-offset:3px}

@@ -1074,9 +1074,7 @@ export async function start(root, game) {
   }
 
   function clear(){keys.clear();fingers.clear();queued=false;root.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
-  const portrait=matchMedia('(orientation: portrait)');
-  function rotation(){clear();root.inert=portrait.matches;last=0;if(!portrait.matches)size()}
-  on(portrait,'change',rotation);rotation();
+  on(window,'resize',()=>{clear();last=0});
   const pauseButton=$('#pause');
   let hold=null;
   function cancelHold(){
@@ -1247,7 +1245,6 @@ export async function start(root, game) {
    if(adult&&e.code==='KeyF'&&!e.repeat&&mode==='play'){showLab(lab.hidden);return}
    if(!lab.hidden&&e.code==='Escape'){showLab(false);return}
    if(lab.contains(e.target)&&e.target.type==='range'&&e.code.startsWith('Arrow'))return;
-   if(portrait.matches)return;
    if((mode==='map'||mode==='trail')&&e.code.startsWith('Arrow')){e.preventDefault();if(!e.repeat)moveSelection({ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.code]);return}
    if(mode!=='play'&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)navigate(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1);return}
    if(mode!=='play'&&e.code==='Escape'){back();return}
@@ -1317,7 +1314,7 @@ export async function start(root, game) {
    }
    const center=item=>{
     const r=item.getBoundingClientRect();
-    return [r.left+r.width/2,r.top+r.height/2];
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;return innerHeight>innerWidth?[cy,-cx]:[cx,cy];
    };
    const [x,y]=center(current);
    let best=Infinity,choice;
@@ -1417,7 +1414,7 @@ export async function start(root, game) {
   const drawSweet=sweet(app.stage,shore,tex,sky);
   const drawDream=dream(app.stage,shore,tex,sky,rug);
   function tick(ms){
-   if((hold&&hold.id!=='pad')||portrait.matches){last=0;raf=requestAnimationFrame(tick);return}
+   if((hold&&hold.id!=='pad')){last=0;raf=requestAnimationFrame(tick);return}
    const dt=last?timeScale*Math.min(.066,(ms-last)/1000):0;last=ms;
    let dir=controls();
    if(hold){last=0;raf=requestAnimationFrame(tick);return}
