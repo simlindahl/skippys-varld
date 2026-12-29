@@ -25,16 +25,16 @@
 #message.detail h1{top:max(2%,env(safe-area-inset-top))}
 #message.atlas.win #resume{height:max(38px,calc(5.625 * var(--u)))}
 /* A wider stretch of ocean reveals passing clouds beyond the shoreline. */
-@media(min-aspect-ratio:19/10),(max-aspect-ratio:3/2){
+@container game (min-aspect-ratio:19/10) or (max-aspect-ratio:3/2){
  #message.detail::before,#message.detail::after{
   content:"";position:absolute;pointer-events:none;
-  width:min(14vw,23vh);aspect-ratio:2;background:url("cloud.webp") center / contain no-repeat;
+  width:min(14vmax,23vmin);aspect-ratio:2;background:url("cloud.webp") center / contain no-repeat;
   filter:drop-shadow(0 5px 5px #0f727d6b);
  }
  #message.detail::before {left:13%;top:0;rotate:-8deg}
  #message.detail::after {right:3%;bottom:2%;rotate:6deg}
 }
-@media(min-aspect-ratio:19/10){
+@container game (min-aspect-ratio:19/10){
  #message.detail::before {left:-4%;top:33%}
  #message.detail::after {right:-5%;bottom:22%}
 }
